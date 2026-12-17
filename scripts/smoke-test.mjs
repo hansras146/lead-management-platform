@@ -2,9 +2,10 @@
 // Automated integration test for the middle tier.
 // Boots the API against a throwaway SQLite file, seeds a known administrator,
 // then exercises authentication, user management and every lead endpoint.
-// Nothing touches your real leads.db.
+// Nothing touches your real leads.db. The presentation checks also cover the
+// /fdd, /tdd and /versions documentation modules (75 checks in total).
 import { spawn } from 'node:child_process';
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -399,6 +400,10 @@ try {
     check('anonymous /fdd redirects to sign-in',
       anonDoc.status === 302 && anonDoc.location.startsWith('/login'), `${anonDoc.status} ${anonDoc.location}`);
 
+    const anonVersions = await page('/versions');
+    check('anonymous /versions redirects to sign-in',
+      anonVersions.status === 302 && anonVersions.location.startsWith('/login'), `${anonVersions.status} ${anonVersions.location}`);
+
     const relogin = await post(`${BASE}/api/auth/login`, { identifier: ADMIN.username, password: ADMIN.password });
     check('re-authenticate for page checks → 200', relogin.status === 200, `got ${relogin.status}`);
 
@@ -413,6 +418,23 @@ try {
       tdd.status === 200 && tdd.text.includes('TDD-001') && tdd.text.includes('Technical detail design'));
     check('/tdd includes the ERD figure and 11 sections',
       (tdd.text.match(/class="doc-section reveal"/g) || []).length === 11 && tdd.text.includes('Entity relationships'));
+
+    const registry = JSON.parse(await readFile(path.join(root, 'web', 'versions.json'), 'utf8'));
+
+    const versions = await page('/versions');
+    check('/versions renders the current build and history → 200',
+      versions.status === 200
+        && versions.text.includes(`v${registry.current}`)
+        && versions.text.includes('Version history')
+        && versions.text.includes(`v${registry.baseline}`)
+        && versions.text.includes('Release workflow'),
+      `got ${versions.status}`);
+
+    check('/versions uses docs assets and sidebar badge shows the version',
+      versions.text.includes('/docs.css')
+        && versions.text.includes('/docs.js')
+        && versions.text.includes('href="/versions"')
+        && versions.text.includes(`<span class="nav-link__badge">${registry.current}</span>`));
 
     const dashboard = await page('/dashboard');
     check('/dashboard renders for a signed-in user → 200',

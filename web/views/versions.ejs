@@ -1,0 +1,400 @@
+<%- include('partials/shell-top', { title: 'Versions', active: 'versions', user, pageStyles: 'docs.css' }) %>
+<%
+  const latest = history[0];
+  const baseline = registry.baseline;
+  const scheme = registry.scheme;
+  const repoUrl = registry.repositoryUrl;
+  const fmtDate = (iso) => new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-GB', {
+    day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC',
+  });
+  const kindClass = (kind) => String(kind || 'build').toLowerCase();
+  const baselineEntry = history.find((entry) => entry.kind === 'Baseline') || history[history.length - 1];
+  const [releasePair, buildPair] = registry.current.split('.').slice(1);
+  const nextPreview = Number(buildPair) >= 99
+    ? `1.${String(Number(releasePair) + 1).padStart(2, '0')}.00`
+    : `1.${releasePair}.${String(Number(buildPair) + 1).padStart(2, '0')}`;
+%>
+
+<div class="doc">
+  <aside class="doc__toc" aria-label="On this page">
+    <div class="doc__toc-title">Contents</div>
+    <nav class="doc__toc-nav">
+      <a class="doc__toc-link" href="#current">1 · Current build</a>
+      <a class="doc__toc-link" href="#history">2 · Version history</a>
+      <a class="doc__toc-link" href="#scheme">3 · Versioning scheme</a>
+      <a class="doc__toc-link" href="#workflow">4 · Release workflow</a>
+      <a class="doc__toc-link" href="#verification">5 · Verification</a>
+    </nav>
+    <div class="doc__toc-meta">
+      <b>Module DOC-VERSIONS</b>
+      Build <%= registry.current %> · <%= fmtDate(latest.date) %><br />
+      Owner: Engineering · Every build
+    </div>
+  </aside>
+
+  <div class="doc-body">
+
+    <header class="doc-hero reveal">
+      <span class="doc-hero__eyebrow"><span class="doc-hero__dot"></span> Build versions</span>
+      <h1>Every LeadFlow CRM build, versioned and traceable</h1>
+      <p class="doc-hero__lede">
+        The release ledger for the Lead Management Platform. Each change or build advances
+        the version in <b>1.xx.xx</b> format, records what changed, and ships to GitHub with
+        its own Git tag — starting from the <b><%= baseline %></b> baseline.
+      </p>
+      <div class="doc-meta">
+        <span class="doc-meta__chip"><b>Current</b> v<%= registry.current %></span>
+        <span class="doc-meta__chip"><b>Format</b> <%= scheme %></span>
+        <span class="doc-meta__chip"><b>Baseline</b> v<%= baseline %></span>
+        <span class="doc-meta__chip"><b>Companion</b> <a href="/tdd">TDD-001</a></span>
+      </div>
+      <div class="doc-actions">
+        <a class="btn btn--secondary" href="/tdd">Read the technical design</a>
+        <a class="btn btn--ghost" href="<%= repoUrl %>/tags" target="_blank" rel="noopener">Tags on GitHub ↗</a>
+        <button class="btn btn--ghost" type="button" data-print>
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+          Print / save PDF
+        </button>
+      </div>
+    </header>
+
+    <!-- ─────────────────────────────── 1 ─────────────────────────────── -->
+    <section class="doc-section reveal" id="current">
+      <div class="doc-section__head">
+        <span class="doc-section__num">1</span>
+        <div>
+          <h2>Current build</h2>
+          <p>The version stamped on the working tree right now.</p>
+        </div>
+      </div>
+
+      <div class="vcurrent">
+        <div class="vcurrent__main">
+          <span class="vbadge vbadge--live"><span class="vbadge__dot"></span>Current build</span>
+          <div class="vcurrent__number">v<%= registry.current %></div>
+          <h3 class="vcurrent__title"><%= latest.title %></h3>
+          <p class="vcurrent__summary"><%= latest.summary %></p>
+          <div class="tile__chips">
+            <span class="tile__chip">Tag <b><%= latest.tag %></b></span>
+            <span class="tile__chip">Released <%= fmtDate(latest.date) %></span>
+            <span class="tile__chip">Tests <b><%= latest.tests %></b></span>
+            <span class="tile__chip"><%= latest.kind %> build</span>
+          </div>
+        </div>
+        <dl class="vcurrent__facts">
+          <div><dt>Version scheme</dt><dd><%= scheme %></dd></div>
+          <div><dt>Baseline</dt><dd>v<%= baseline %></dd></div>
+          <div><dt>Builds tracked</dt><dd><%= history.length %></dd></div>
+          <div><dt>Latest tag</dt><dd><%= latest.tag %></dd></div>
+        </dl>
+      </div>
+
+      <figure class="figure">
+        <div class="figure__canvas">
+          <svg viewBox="0 0 720 178" role="img" aria-labelledby="v1-title">
+            <title id="v1-title">Version lineage from the baseline to the current build and the next change</title>
+            <defs>
+              <marker id="v1-arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto">
+                <path d="M0 0 L7 3.5 L0 7 z" class="dgm-head" />
+              </marker>
+            </defs>
+
+            <rect class="dgm-node--soft dgm-node" x="18" y="38" width="196" height="86" rx="11" />
+            <text class="dgm-t" x="34" y="66">v<%= baselineEntry.version %></text>
+            <text class="dgm-s" x="34" y="86"><%= baselineEntry.kind %> · <%= fmtDate(baselineEntry.date) %></text>
+            <text class="dgm-s" x="34" y="104"><%= baselineEntry.tests %> checks · tagged <%= baselineEntry.tag %></text>
+
+            <path class="dgm-edge" marker-end="url(#v1-arrow)" d="M214 82 H258" />
+
+            <rect class="dgm-node--dark dgm-node" x="262" y="30" width="202" height="102" rx="12" />
+            <circle class="dgm-pulse" cx="446" cy="48" r="3.5" fill="#4ade80" />
+            <text class="dgm-t dgm-t--inv" x="278" y="62">v<%= registry.current %></text>
+            <text class="dgm-s dgm-s--inv" x="278" y="82">Current · <%= fmtDate(latest.date) %></text>
+            <text class="dgm-s dgm-s--inv" x="278" y="100"><%= latest.title %> · <%= latest.tests %> tests</text>
+            <text class="dgm-s dgm-s--inv" x="278" y="118">tagged <%= latest.tag %> on GitHub</text>
+
+            <path class="dgm-edge" marker-end="url(#v1-arrow)" d="M464 82 H508" />
+
+            <rect class="dgm-node--soft dgm-node" x="512" y="38" width="190" height="86" rx="11" style="stroke-dasharray:5 4" />
+            <text class="dgm-t" x="528" y="66">v<%= nextPreview %></text>
+            <text class="dgm-s" x="528" y="86">Next change or build</text>
+            <text class="dgm-s" x="528" y="104">bump → test → tag → push</text>
+
+            <text class="dgm-s" x="360" y="162" text-anchor="middle">One version per build · web/versions.json → release script → Git tag → GitHub</text>
+          </svg>
+        </div>
+        <figcaption class="figure__caption">
+          <b>Figure 1.</b> Version lineage — baseline, current build and the next change in the 1.xx.xx chain.
+          <span class="figure__tag">animated</span>
+        </figcaption>
+      </figure>
+    </section>
+
+    <!-- ─────────────────────────────── 2 ─────────────────────────────── -->
+    <section class="doc-section reveal" id="history">
+      <div class="doc-section__head">
+        <span class="doc-section__num">2</span>
+        <div>
+          <h2>Version history</h2>
+          <p>Newest build first — what shipped, when, and under which tag.</p>
+        </div>
+      </div>
+
+      <div class="prose">
+        <p>
+          This timeline is rendered directly from <code>web/versions.json</code>. Each entry is added by
+          the release script for one change or build, and is never rewritten once tagged.
+        </p>
+      </div>
+
+      <ol class="vtimeline">
+        <% history.forEach((entry, i) => { %>
+        <li class="vbuild <%= i === 0 ? 'is-current' : '' %>">
+          <span class="vbuild__dot" aria-hidden="true"></span>
+          <article class="vbuild__card">
+            <header class="vbuild__head">
+              <span class="vbuild__ver">v<%= entry.version %></span>
+              <span class="vbuild__kind vbuild__kind--<%= kindClass(entry.kind) %>"><%= entry.kind %></span>
+              <% if (i === 0) { %><span class="vbuild__now">Current</span><% } %>
+              <span class="vbuild__spacer"></span>
+              <time class="vbuild__date" datetime="<%= entry.date %>"><%= fmtDate(entry.date) %></time>
+            </header>
+            <h3><%= entry.title %></h3>
+            <p class="vbuild__summary"><%= entry.summary %></p>
+            <ul class="vbuild__changes">
+              <% entry.changes.forEach((change) => { %>
+              <li><%= change %></li>
+              <% }) %>
+            </ul>
+            <div class="vbuild__foot">
+              <span>Tag <code><%= entry.tag %></code></span>
+              <span>Tests <b><%= entry.tests %></b></span>
+              <a href="<%= repoUrl %>/releases/tag/<%= entry.tag %>" target="_blank" rel="noopener">View tag on GitHub ↗</a>
+            </div>
+          </article>
+        </li>
+        <% }) %>
+      </ol>
+    </section>
+
+    <!-- ─────────────────────────────── 3 ─────────────────────────────── -->
+    <section class="doc-section reveal" id="scheme">
+      <div class="doc-section__head">
+        <span class="doc-section__num">3</span>
+        <div>
+          <h2>Versioning scheme</h2>
+          <p>Fixed <code>1.xx.xx</code> shape — two zero-padded groups after the platform line.</p>
+        </div>
+      </div>
+
+      <figure class="figure">
+        <div class="figure__canvas">
+          <svg viewBox="0 0 720 194" role="img" aria-labelledby="v2-title">
+            <title id="v2-title">Anatomy of the 1.xx.xx version format</title>
+
+            <rect class="dgm-node--dark dgm-node" x="118" y="28" width="96" height="76" rx="12" />
+            <text class="dgm-t dgm-t--inv" x="166" y="76" text-anchor="middle" font-size="32">1</text>
+            <text class="dgm-t" x="166" y="128" text-anchor="middle">Major line</text>
+            <text class="dgm-s" x="166" y="146" text-anchor="middle">fixed at 1</text>
+
+            <text x="227" y="78" text-anchor="middle" font-size="28" fill="#a1a1aa">.</text>
+
+            <rect class="dgm-node--blue dgm-node" x="244" y="28" width="156" height="76" rx="12" />
+            <text class="dgm-t" x="322" y="76" text-anchor="middle" font-size="32">00</text>
+            <text class="dgm-t" x="322" y="128" text-anchor="middle">Release group</text>
+            <text class="dgm-s" x="322" y="146" text-anchor="middle">milestone releases</text>
+
+            <text x="413" y="78" text-anchor="middle" font-size="28" fill="#a1a1aa">.</text>
+
+            <rect class="dgm-node--green dgm-node" x="430" y="28" width="156" height="76" rx="12" />
+            <text class="dgm-t" x="508" y="76" text-anchor="middle" font-size="32">01</text>
+            <text class="dgm-t" x="508" y="128" text-anchor="middle">Build group</text>
+            <text class="dgm-s" x="508" y="146" text-anchor="middle">+1 on every change</text>
+
+            <text class="dgm-s" x="360" y="180" text-anchor="middle">example  v<%= registry.current %>  =  platform line 1 · release group <%= releasePair %> · build group <%= buildPair %></text>
+          </svg>
+        </div>
+        <figcaption class="figure__caption">
+          <b>Figure 2.</b> Annotated anatomy of the version shown on this page.
+          <span class="figure__tag">diagram</span>
+        </figcaption>
+      </figure>
+
+      <div class="prose">
+        <p>
+          The version is always five groups of characters in the form <strong>1.xx.xx</strong>:
+          the leading <strong>1</strong> is fixed, <strong>xx</strong> is the release group and
+          <strong>xx</strong> is the build group. Both groups are always two digits, zero-padded
+          (<code>1.00.01</code>, never <code>1.0.1</code>).
+        </p>
+        <h3>Increment rules</h3>
+        <ul>
+          <li><strong>Baseline:</strong> the current application was frozen and tagged at <code>v<%= baseline %></code> before this module was added.</li>
+          <li><strong>Every change or build:</strong> the build group increments by one — <code>1.00.00 → 1.00.01 → 1.00.02</code>.</li>
+          <li><strong>Build rollover:</strong> after <code>1.00.99</code>, the next change becomes <code>1.01.00</code> (release +1, build reset to 00).</li>
+          <li><strong>Milestone release:</strong> <code>--release</code> advances the release group and resets the build group, e.g. <code>1.00.02 → 1.01.00</code>.</li>
+          <li><strong>One source of truth:</strong> <code>web/versions.json</code> holds the current version and history; <code>web/versions.js</code> validates the format at startup.</li>
+        </ul>
+      </div>
+
+      <div class="dtable-wrap">
+        <table class="dtable">
+          <thead><tr><th>Event</th><th>Version</th><th>How it is produced</th></tr></thead>
+          <tbody>
+            <tr><td>Baseline application</td><td class="mono">1.00.00</td><td>Tagged <code>v1.00.00</code> before the Versions module was built</td></tr>
+            <tr><td>Current build — Versions module</td><td class="mono">1.00.01</td><td>Build group +1 from the baseline</td></tr>
+            <tr><td>Next change or build</td><td class="mono">1.00.02</td><td>Build group +1 from the current build</td></tr>
+            <tr><td>Build-group rollover</td><td class="mono">1.00.99 → 1.01.00</td><td>Automatic when the build group is already 99</td></tr>
+            <tr><td>Milestone release</td><td class="mono">1.01.00</td><td><code>npm run release -- --release …</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ─────────────────────────────── 4 ─────────────────────────────── -->
+    <section class="doc-section reveal" id="workflow">
+      <div class="doc-section__head">
+        <span class="doc-section__num">4</span>
+        <div>
+          <h2>Release workflow</h2>
+          <p>Every change follows the same seven steps — the last three are automated by the release script.</p>
+        </div>
+      </div>
+
+      <div class="prose">
+        <p>
+          After each change or build a new version is recorded and pushed to GitHub. The
+          <code>npm run release</code> helper updates the registry, commits the working tree,
+          creates the annotated tag and pushes both <code>main</code> and the tag to
+          <strong><%= repoUrl.replace('https://github.com/', '') %></strong>.
+        </p>
+      </div>
+
+      <ul class="flow" data-flow>
+        <li class="flow__step" data-label="Change built">
+          <span class="flow__marker">1</span>
+          <div class="flow__body">
+            <div class="flow__title">Implement the change or build</div>
+            <p class="flow__desc">Code, views and assets live in the public source repository; credentials and markdown notes stay in the private <code>mehul-talwar-markdowns</code> repository.</p>
+          </div>
+        </li>
+        <li class="flow__step" data-label="Tests pass">
+          <span class="flow__marker">2</span>
+          <div class="flow__body">
+            <div class="flow__title">Verify the build</div>
+            <p class="flow__desc"><code>npm test</code> boots a throwaway database and runs the full suite — 75 checks for this build — followed by browser checks of the changed pages.</p>
+          </div>
+        </li>
+        <li class="flow__step" data-label="Version computed">
+          <span class="flow__marker">3</span>
+          <div class="flow__body">
+            <div class="flow__title">Bump the version in 1.xx.xx format</div>
+            <p class="flow__desc"><code>scripts/release.mjs</code> reads <code>web/versions.json</code>, increments the build group (or the release group with <code>--release</code>) and writes the new current version.</p>
+          </div>
+        </li>
+        <li class="flow__step" data-label="History recorded">
+          <span class="flow__marker">4</span>
+          <div class="flow__body">
+            <div class="flow__title">Record the build entry</div>
+            <p class="flow__desc">Title, summary, change bullets, release date, test result and tag are prepended to the history — the same entries rendered in section 2.</p>
+          </div>
+        </li>
+        <li class="flow__step" data-label="Commit created">
+          <span class="flow__marker">5</span>
+          <div class="flow__body">
+            <div class="flow__title">Commit the release</div>
+            <p class="flow__desc">All working changes plus the updated <code>web/versions.json</code> are committed as <code>Release v1.xx.xx - &lt;title&gt;</code>.</p>
+          </div>
+        </li>
+        <li class="flow__step" data-label="Tag attached">
+          <span class="flow__marker">6</span>
+          <div class="flow__body">
+            <div class="flow__title">Create the annotated Git tag</div>
+            <p class="flow__desc"><code>v1.xx.xx</code> is attached to the release commit, so the version displayed on this page maps to an exact, immutable snapshot of the code.</p>
+          </div>
+        </li>
+        <li class="flow__step" data-label="Pushed to GitHub">
+          <span class="flow__marker">7</span>
+          <div class="flow__body">
+            <div class="flow__title">Push main and the tag</div>
+            <p class="flow__desc"><code>git push origin main</code> and <code>git push origin v1.xx.xx</code> publish the code and tag. Every build is traceable from this module to GitHub.</p>
+          </div>
+        </li>
+        <div class="flow__meta">
+          <button class="flow__btn" type="button" data-flow-toggle aria-pressed="true">
+            <svg data-icon-pause viewBox="0 0 24 24" width="11" height="11" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>
+            <svg data-icon-play viewBox="0 0 24 24" width="11" height="11" fill="currentColor" hidden><path d="M8 5l11 7-11 7z"/></svg>
+            <span data-flow-label>Pause</span>
+          </button>
+          <span class="flow__state" data-flow-state>Step 1 of 7</span>
+        </div>
+      </ul>
+
+      <div class="prose">
+        <h3>Release command</h3>
+      </div>
+      <pre class="vcode"><code># 1. verify
+npm test
+
+# 2. bump, record, commit, tag and push in one step
+#    (PowerShell: use npm.cmd; keep the command on one line)
+npm run release -- --title "Versions module" --summary "Added the Versions module under Documentation." --change "New authenticated /versions page" --change "Sidebar link with current version badge" --tests "75/75" --push</code></pre>
+      <div class="callout callout--info">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
+        <div><b>Windows note:</b> in PowerShell use <code>npm.cmd</code> instead of <code>npm</code>. Without <code>--push</code> the script only updates <code>web/versions.json</code> and prints the commit, tag and push commands for you.</div>
+      </div>
+    </section>
+
+    <!-- ─────────────────────────────── 5 ─────────────────────────────── -->
+    <section class="doc-section reveal" id="verification">
+      <div class="doc-section__head">
+        <span class="doc-section__num">5</span>
+        <div>
+          <h2>Verification</h2>
+          <p>What guards the version ledger, and how this build was checked before release.</p>
+        </div>
+      </div>
+
+      <div class="tiles tiles--3">
+        <article class="tile">
+          <div class="tile__top"><span class="tile__icon tile__icon--blue">01</span><b>Format guard</b></div>
+          <p><code>web/versions.js</code> rejects any version that is not <code>1.xx.xx</code>, so a malformed value stops the presentation tier at startup.</p>
+        </article>
+        <article class="tile">
+          <div class="tile__top"><span class="tile__icon tile__icon--green">02</span><b>Registry integrity</b></div>
+          <p>The current version must equal the newest history entry; duplicate versions and mismatched tags are refused.</p>
+        </article>
+        <article class="tile">
+          <div class="tile__top"><span class="tile__icon tile__icon--amber">03</span><b>Recorded entries</b></div>
+          <p>Each build records a title, summary, change bullets, date, test result and its <code>v1.xx.xx</code> tag.</p>
+        </article>
+        <article class="tile">
+          <div class="tile__top"><span class="tile__icon tile__icon--violet">04</span><b>Git traceability</b></div>
+          <p>Every history entry maps to an annotated Git tag on GitHub — baseline <code>v<%= baseline %></code>, current <code>v<%= registry.current %></code>.</p>
+        </article>
+        <article class="tile">
+          <div class="tile__top"><span class="tile__icon tile__icon--blue">05</span><b>Route protection</b></div>
+          <p><code>/versions</code> uses the same session guard as FDD and TDD; anonymous visitors are redirected to sign-in.</p>
+        </article>
+        <article class="tile">
+          <div class="tile__top"><span class="tile__icon tile__icon--green">06</span><b>Automated coverage</b></div>
+          <p>The smoke suite checks the redirect, rendered version data, history and docs assets as part of 75 total checks.</p>
+        </article>
+      </div>
+
+      <div class="bars">
+        <div class="bars__row"><span class="bars__label">Automated suite</span><span class="bars__track"><span class="bars__fill bars__fill--violet" data-value="100"></span></span><span class="bars__value">75/75</span></div>
+        <div class="bars__row"><span class="bars__label">Presentation</span><span class="bars__track"><span class="bars__fill bars__fill--blue" data-value="100"></span></span><span class="bars__value">11/11</span></div>
+        <div class="bars__row"><span class="bars__label">Tagged builds</span><span class="bars__track"><span class="bars__fill bars__fill--green" data-value="100"></span></span><span class="bars__value"><%= history.length %>/<%= history.length %></span></div>
+      </div>
+
+      <div class="doc-foot">
+        <span><b>Build <%= registry.current %></b> · Tagged <%= latest.tag %></span>
+        <span>Baseline <%= baseline %> · Updated on every build</span>
+      </div>
+    </section>
+
+  </div>
+</div>
+
+<%- include('partials/shell-bottom', { user, apiBase, pageScript: 'docs.js' }) %>

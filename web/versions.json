@@ -1,0 +1,43 @@
+{
+  "product": "Lead Management Platform",
+  "brand": "LeadFlow CRM",
+  "scheme": "1.xx.xx",
+  "repositoryUrl": "https://github.com/hansras146/lead-management-platform",
+  "baseline": "1.00.00",
+  "current": "1.00.01",
+  "policy": "Every change or build increments the two-digit build group (1.00.00 -> 1.00.01). A milestone release, or rollover past build 99, increments the release group and resets the build group (1.00.99 -> 1.01.00).",
+  "history": [
+    {
+      "version": "1.00.01",
+      "tag": "v1.00.01",
+      "date": "2026-12-17",
+      "kind": "Build",
+      "title": "Versions module",
+      "summary": "Added the Versions module under Documentation: an authenticated build ledger for every 1.xx.xx version from baseline 1.00.00.",
+      "changes": [
+        "New authenticated /versions page: current build, version history, 1.xx.xx anatomy, animated release workflow and verification",
+        "Sidebar Documentation lists Versions with a live version badge next to Technical design",
+        "Single-source version registry (web/versions.json + web/versions.js) seeded with baseline 1.00.00",
+        "Release helper scripts/release.mjs bumps 1.xx.xx, commits, tags and pushes to GitHub",
+        "Smoke suite extended to 75 checks: anonymous redirect, rendered build data, docs assets and sidebar badge"
+      ],
+      "tests": "75/75"
+    },
+    {
+      "version": "1.00.00",
+      "tag": "v1.00.00",
+      "date": "2026-12-17",
+      "kind": "Baseline",
+      "title": "Baseline release",
+      "summary": "First versioned baseline of the public Lead Management Platform source repository.",
+      "changes": [
+        "Three-tier LeadFlow CRM: EJS presentation, Express REST API, SQLite data tier",
+        "Database-backed auth: scrypt, sessions, change password, reset flow and throttling",
+        "Lead CRUD, dashboard analytics, admin user management and responsive Metronic-style shell",
+        "In-app Functional Detail Design (FDD-001) and Technical Detail Design (TDD-001) modules",
+        "Sanitised public source repository with a 72-check integration suite"
+      ],
+      "tests": "72/72"
+    }
+  ]
+}

@@ -59,6 +59,11 @@
           <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m8 6-6 6 6 6"/><path d="m16 6 6 6-6 6"/><path d="M14 4l-4 16"/></svg>
           Technical design
         </a>
+        <a class="nav-link <%= active === 'versions' ? 'is-active' : '' %>" href="/versions" title="Build versions">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v8"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="18" r="3"/><path d="M6 15V9a3 3 0 0 1 3-3h6a3 3 0 0 1 3 3v6"/><path d="m9 5 3-3 3 3"/></svg>
+          Versions
+          <span class="nav-link__badge"><%= currentVersion %></span>
+        </a>
       </div>
 
       <div class="nav-section">

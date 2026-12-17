@@ -5,6 +5,7 @@
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import express from 'express';
+import { currentVersion, versionHistory, versionRegistry } from './versions.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.WEB_PORT || 3000);
@@ -15,6 +16,7 @@ app.set('view engine', 'ejs');
 app.set('views', path.join(here, 'views'));
 app.use(express.static(path.join(here, 'public'), { etag: true, maxAge: 0 }));
 app.disable('x-powered-by');
+app.locals.currentVersion = currentVersion;
 
 async function currentUser(req) {
   if (!req.headers.cookie) return null;
@@ -46,11 +48,11 @@ function requirePage(role) {
   };
 }
 
-const view = (res, page, locals = {}) => res.render(page, { apiBase: API_BASE, ...locals });
+const view = (res, page, locals = {}) => res.render(page, { apiBase: API_BASE, currentVersion, ...locals });
 
 /* ------------------------------------------------------------------ public */
 
-app.get('/healthz', (_req, res) => res.json({ status: 'ok', tier: 'presentation' }));
+app.get('/healthz', (_req, res) => res.json({ status: 'ok', tier: 'presentation', version: currentVersion }));
 
 app.get('/login', async (req, res) => {
   const user = await currentUser(req);
@@ -93,6 +95,15 @@ app.get('/fdd', requirePage(), async (req, res) => {
 
 app.get('/tdd', requirePage(), async (req, res) => {
   view(res, 'tdd', { user: req.user, active: 'tdd', pageStyles: 'docs.css' });
+});
+
+app.get('/versions', requirePage(), async (req, res) => {
+  view(res, 'versions', {
+    user: req.user,
+    active: 'versions',
+    registry: versionRegistry,
+    history: versionHistory,
+  });
 });
 
 app.use((_req, res) => res.status(404).render('error', {
