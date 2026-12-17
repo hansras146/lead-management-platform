@@ -4,9 +4,25 @@
   "scheme": "1.xx.xx",
   "repositoryUrl": "https://github.com/hansras146/lead-management-platform",
   "baseline": "1.00.00",
-  "current": "1.00.01",
+  "current": "1.00.02",
   "policy": "Every change or build increments the two-digit build group (1.00.00 -> 1.00.01). A milestone release, or rollover past build 99, increments the release group and resets the build group (1.00.99 -> 1.01.00).",
   "history": [
+    {
+      "version": "1.00.02",
+      "tag": "v1.00.02",
+      "date": "2026-12-17",
+      "kind": "Build",
+      "title": "TDD updated to rev 3.0",
+      "summary": "Technical Detail Design (TDD-001) refreshed for the current build: 12 sections, 12 figures, 20 API endpoints, seed environment variables and the 1.xx.xx build and release pipeline.",
+      "changes": [
+        "TDD-001 advanced to revision 3.0 with a new section 12, Build versioning and release pipeline: registry invariants, release workflow, version surfaces and Figure 12",
+        "Corrected the API surface to 20 endpoints by adding DELETE /api/users/:id, and documented error envelopes for unknown API routes and malformed JSON",
+        "Updated configuration with SEED_* variables, the .env loading note and the web /healthz liveness endpoint",
+        "Refreshed architecture, stack, frontend docs runtime, risk heat map (6 risks) and decisions for the versioned build; TDD meta and footer now show the current build",
+        "Smoke suite /tdd check asserts 12 sections, the ERD, release.mjs and current-build coverage (75/75 total)"
+      ],
+      "tests": "75/75"
+    },
     {
       "version": "1.00.01",
       "tag": "v1.00.01",

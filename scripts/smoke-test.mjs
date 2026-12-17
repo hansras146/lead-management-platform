@@ -413,13 +413,18 @@ try {
     check('/fdd loads its own stylesheet and script',
       fdd.text.includes('/docs.css') && fdd.text.includes('/docs.js'));
 
+    const registry = JSON.parse(await readFile(path.join(root, 'web', 'versions.json'), 'utf8'));
+
     const tdd = await page('/tdd');
     check('/tdd renders the technical design → 200',
       tdd.status === 200 && tdd.text.includes('TDD-001') && tdd.text.includes('Technical detail design'));
-    check('/tdd includes the ERD figure and 11 sections',
-      (tdd.text.match(/class="doc-section reveal"/g) || []).length === 11 && tdd.text.includes('Entity relationships'));
-
-    const registry = JSON.parse(await readFile(path.join(root, 'web', 'versions.json'), 'utf8'));
+    check('/tdd documents 12 sections, the ERD and build versioning',
+      (tdd.text.match(/class="doc-section reveal"/g) || []).length === 12
+        && tdd.text.includes('Entity relationships')
+        && tdd.text.includes('Build versioning &amp; release pipeline')
+        && tdd.text.includes('release.mjs')
+        && tdd.text.includes(`Covers build v${registry.current}`),
+      `sections=${(tdd.text.match(/class="doc-section reveal"/g) || []).length}`);
 
     const versions = await page('/versions');
     check('/versions renders the current build and history → 200',

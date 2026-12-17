@@ -15,10 +15,12 @@
       <a class="doc__toc-link" href="#ops">9 · Configuration &amp; deployment</a>
       <a class="doc__toc-link" href="#testing">10 · Testing &amp; quality</a>
       <a class="doc__toc-link" href="#risks">11 · Risks &amp; decisions</a>
+      <a class="doc__toc-link" href="#versioning">12 · Build versioning &amp; release</a>
     </nav>
     <div class="doc__toc-meta">
       <b>Document TDD-001</b>
-      Version 2.0 · 13 Dec 2026<br />
+      Rev 3.0 · 17 Dec 2026<br />
+      Covers build v<%= currentVersion %><br />
       Owner: Engineering · Status: Approved
     </div>
   </aside>
@@ -31,13 +33,15 @@
       <p class="doc-hero__lede">
         The implementation-level counterpart to FDD-001: process topology, request flow,
         schema and indexes, API contracts, the authentication model, frontend module map,
-        runtime configuration, the test strategy and the risks engineering accepted.
+        runtime configuration, build versioning, the release pipeline, the test strategy
+        and the risks engineering accepted.
       </p>
       <div class="doc-meta">
         <span class="doc-meta__chip"><b>Runtime</b> Node.js 26 · Express 4</span>
         <span class="doc-meta__chip"><b>Data</b> SQLite · WAL</span>
         <span class="doc-meta__chip"><b>Auth</b> scrypt + hashed sessions</span>
-        <span class="doc-meta__chip"><b>Companion</b> <a href="/fdd">FDD-001</a></span>
+        <span class="doc-meta__chip"><b>Build</b> v<%= currentVersion %> · 1.xx.xx</span>
+        <span class="doc-meta__chip"><b>Companion</b> <a href="/fdd">FDD-001</a> · <a href="/versions">Versions</a></span>
       </div>
       <div class="doc-actions">
         <a class="btn btn--secondary" href="/fdd">Read the functional design</a>
@@ -64,14 +68,15 @@
           This document describes <em>how</em> the behaviour specified in FDD-001 is implemented.
           It is written for engineers maintaining, extending or auditing the system, and it is
           deliberately explicit about boundaries: which process owns which responsibility, where
-          state lives, and what fails when a dependency is unavailable.
+          state lives, and what fails when a dependency is unavailable. It also specifies how
+          each build is versioned, validated at startup, tagged and published.
         </p>
       </div>
 
       <figure class="figure">
         <div class="figure__canvas">
           <svg viewBox="0 0 720 180" role="img" aria-labelledby="t1-title">
-            <title id="t1-title">Traceability from requirement to verification</title>
+            <title id="t1-title">Traceability from requirement to verification and tagged release</title>
             <defs>
               <marker id="t1-arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto">
                 <path d="M0 0 L7 3.5 L0 7 z" class="dgm-head" />
@@ -101,11 +106,11 @@
             <text class="dgm-s" x="648" y="98" text-anchor="middle">75 checks</text>
 
             <path class="dgm-edge dgm-edge--solid" d="M283 122 V 150 H 475" opacity=".5" />
-            <text class="dgm-s" x="380" y="166" text-anchor="middle">every contract is exercised before release</text>
+            <text class="dgm-s" x="380" y="166" text-anchor="middle">every contract is exercised before release · tagged v1.xx.xx</text>
           </svg>
         </div>
         <figcaption class="figure__caption">
-          <b>Figure 1.</b> Traceability chain — requirement → design → code → verification.
+          <b>Figure 1.</b> Traceability chain — requirement → design → code → verification → tagged release.
           <span class="figure__tag">animated</span>
         </figcaption>
       </figure>
@@ -118,7 +123,8 @@
             <tr><td>Lead rules</td><td class="mono">parseLead() · leads routes</td><td>CRUD suite, 25 checks</td></tr>
             <tr><td>User administration</td><td class="mono">parseUser() · /api/users</td><td>Admin suite, 8 checks</td></tr>
             <tr><td>Analytics</td><td class="mono">/api/stats · dashboard.js</td><td>Stats suite, 2 checks</td></tr>
-            <tr><td>Responsive shell</td><td class="mono">metronic.css · docs.css</td><td>9-width layout audit</td></tr>
+            <tr><td>Responsive shell</td><td class="mono">metronic.css · docs.css</td><td>11-width layout audit</td></tr>
+            <tr><td>Build versioning &amp; docs</td><td class="mono">web/versions.js · scripts/release.mjs</td><td>Registry validation + 3 <code>/versions</code> checks</td></tr>
           </tbody>
         </table>
       </div>
@@ -140,6 +146,11 @@
           tier cannot be imported by the middle tier. The only contract between them is HTTP
           and JSON; the only contract between the middle tier and storage is parameterised SQL.
         </p>
+        <p>
+          A build-time helper, <code>scripts/release.mjs</code>, sits outside the runtime
+          topology: it bumps the version registry, commits, tags <code>v1.xx.xx</code> and
+          pushes to GitHub (section 12).
+        </p>
       </div>
 
       <figure class="figure">
@@ -155,7 +166,7 @@
             <text class="dgm-lane" x="24" y="24">Tier 1 · presentation</text>
             <rect class="dgm-node" x="20" y="32" width="210" height="86" rx="11" />
             <text class="dgm-t" x="36" y="56">web/server.js</text>
-            <text class="dgm-s" x="36" y="73">EJS render · page guards</text>
+            <text class="dgm-s" x="36" y="73">EJS · guards · versions.js</text>
             <text class="dgm-mono" x="36" y="90">:3000 · express.static</text>
             <text class="dgm-mono" x="36" y="104">metronic.css · docs.css</text>
 
@@ -265,6 +276,8 @@
             <tr><td>Driver</td><td>better-sqlite3 12</td><td>Synchronous API removes callback hazards; native fallback exists</td></tr>
             <tr><td>Hashing</td><td>scrypt (node:crypto)</td><td>Memory-hard, tunable, no third-party dependency</td></tr>
             <tr><td>Styling</td><td>Hand-written CSS</td><td>Full control of the Metronic-style tokens</td></tr>
+            <tr><td>Versioning</td><td><code>web/versions.json</code> + <code>versions.js</code></td><td>Self-contained <code>1.xx.xx</code> ledger validated at boot; release helper uses the git CLI</td></tr>
+            <tr><td>Testing</td><td>Node integration harness</td><td>Throwaway SQLite file, real HTTP, cookie jar; 75 checks</td></tr>
           </tbody>
         </table>
       </div>
@@ -285,6 +298,13 @@
           Page requests are server-rendered; data requests are issued by the browser directly to
           the middle tier with <code>credentials: 'include'</code>. The presentation tier never
           proxies data — it only asks the API who the user is when guarding a page.
+        </p>
+        <p>
+          The same guard protects FDD, TDD and Versions. The <code>/versions</code> page and the
+          build metadata on this TDD page are rendered server-side from the validated
+          <code>web/versions.json</code> registry with no extra data call, while
+          <code>GET /healthz</code> on the presentation tier exposes
+          <code>{ status, tier, version }</code>.
         </p>
       </div>
 
@@ -461,7 +481,7 @@
         <span class="doc-section__num">6</span>
         <div>
           <h2>API contract &amp; error handling</h2>
-          <p>Twenty-two endpoints, one error envelope, deterministic status codes.</p>
+          <p>Twenty endpoints across four groups, one error envelope, deterministic status codes.</p>
         </div>
       </div>
 
@@ -493,14 +513,15 @@
               <text x="240" y="138">DEL  :id</text>
             </g>
 
-            <rect class="dgm-node" x="398" y="18" width="150" height="96" rx="10" />
+            <rect class="dgm-node" x="398" y="18" width="150" height="132" rx="10" />
             <text class="dgm-t" x="414" y="42">/api/users</text>
             <g class="dgm-s">
               <text x="414" y="66">GET  list</text>
               <text x="414" y="84">POST create</text>
               <text x="414" y="102">PUT  :id</text>
+              <text x="414" y="120">DEL  :id</text>
             </g>
-            <text class="dgm-s" x="414" y="120">admin only</text>
+            <text class="dgm-s" x="414" y="140">admin only</text>
 
             <rect class="dgm-node--soft dgm-node" x="572" y="18" width="130" height="96" rx="10" />
             <text class="dgm-t" x="588" y="42">/api</text>
@@ -532,7 +553,7 @@
           </svg>
         </div>
         <figcaption class="figure__caption">
-          <b>Figure 6.</b> API surface — every route lives under <code>/api</code> and returns JSON.
+          <b>Figure 6.</b> API surface — twenty endpoints across four groups; unknown <code>/api/*</code> paths return 404 JSON.
         </figcaption>
       </figure>
 
@@ -543,6 +564,7 @@
           <li><code>{ "error": "Human readable message." }</code></li>
           <li>Validation failures add <code>"details": ["…"]</code> with one entry per broken rule.</li>
           <li><code>204</code> responses carry no body at all.</li>
+          <li>Unknown <code>/api/*</code> paths return <code>404 { "error": "Unknown API endpoint." }</code>; malformed JSON returns <code>400 { "error": "Request body must be valid JSON." }</code>.</li>
         </ul>
       </div>
 
@@ -681,7 +703,7 @@
 
               <rect class="dgm-node" x="596" y="108" width="104" height="44" rx="8" />
               <text class="dgm-t" x="648" y="128" text-anchor="middle">docs.js</text>
-              <text class="dgm-s" x="648" y="143" text-anchor="middle">reveal · TOC</text>
+              <text class="dgm-s" x="648" y="143" text-anchor="middle">reveal · stepper</text>
             </g>
 
             <path class="dgm-edge" marker-end="url(#t8-arrow)" d="M85 152 L85 186" />
@@ -693,7 +715,7 @@
             <text class="dgm-t" x="36" y="215">fetch(API + path, { credentials: 'include' })</text>
             <text class="dgm-s" x="676" y="215" text-anchor="end">single network boundary</text>
 
-            <text class="dgm-s" x="360" y="246" text-anchor="middle">auth.js (login · forgot · reset) loads only on the unauthenticated pages</text>
+            <text class="dgm-s" x="360" y="246" text-anchor="middle">docs.js + docs.css load on /fdd, /tdd and /versions · auth.js loads on the unauthenticated pages</text>
           </svg>
         </div>
         <figcaption class="figure__caption">
@@ -708,6 +730,13 @@
           Everything user-generated is rendered through <code>escapeHtml()</code> before it
           reaches <code>innerHTML</code>. Table cells carry <code>data-label</code> attributes so
           the same markup becomes a stacked card below 768 px without duplicated templates.
+        </p>
+        <p>
+          <code>docs.js</code> is the documentation runtime shared by <code>/fdd</code>,
+          <code>/tdd</code> and <code>/versions</code>: scroll reveal, contents-rail scroll-spy,
+          the animated workflow stepper (2.2 s cadence, play/pause, clickable steps, pauses
+          off-screen) and the print button. It respects <code>prefers-reduced-motion</code>
+          and adds no dependencies.
         </p>
         <h3>Progressive concerns</h3>
         <ul>
@@ -724,7 +753,7 @@
         <span class="doc-section__num">9</span>
         <div>
           <h2>Configuration &amp; deployment</h2>
-          <p>Six environment variables, two ports, one writable file.</p>
+          <p>Runtime config, seed identities, two ports and one writable database file.</p>
         </div>
       </div>
 
@@ -736,10 +765,22 @@
             <tr><td class="mono">WEB_PORT</td><td><code>3000</code></td><td>Presentation listener</td></tr>
             <tr><td class="mono">API_BASE</td><td><code>http://localhost:3001</code></td><td>Page guards and client injection</td></tr>
             <tr><td class="mono">WEB_ORIGIN</td><td><code>http://localhost:3000</code></td><td>CORS allow-list</td></tr>
-            <tr><td class="mono">DB_FILE</td><td><code>api/leads.db</code></td><td>SQLite path (tests use a temp file)</td></tr>
-            <tr><td class="mono">NODE_ENV</td><td><code>development</code></td><td>Production hardening</td></tr>
+            <tr><td class="mono">DB_FILE</td><td><code>api/leads.db</code></td><td>SQLite path; relative values resolve from <code>api/</code> (tests use a temp file)</td></tr>
+            <tr><td class="mono">NODE_ENV</td><td><code>development</code></td><td>Reserved for deployment tooling; not read by the current build</td></tr>
+            <tr><td class="mono">SEED_ADMIN_USERNAME<br />SEED_ADMIN_NAME<br />SEED_ADMIN_EMAIL<br />SEED_ADMIN_PASSWORD</td><td>non-secret dev placeholders</td><td><code>api/seed.js</code> administrator identity</td></tr>
+            <tr><td class="mono">SEED_AGENT_USERNAME<br />SEED_AGENT_NAME<br />SEED_AGENT_EMAIL<br />SEED_AGENT_PASSWORD</td><td>non-secret dev placeholders</td><td><code>api/seed.js</code> demo agent identity</td></tr>
           </tbody>
         </table>
+      </div>
+
+      <div class="prose">
+        <p>
+          <code>.env.example</code> documents every variable. A <code>.env</code> file is never
+          committed and is <strong>not</strong> auto-loaded: export values in the shell, process
+          manager or CI secret store. <code>api/seed.js</code> inserts an account only when its
+          username and email are both absent, so re-running <code>npm run seed</code> is safe.
+          Real credentials stay in the private documentation repository, never in code.
+        </p>
       </div>
 
       <figure class="figure">
@@ -774,8 +815,13 @@
             <text class="dgm-s" x="242" y="146">api · :3001</text>
 
             <path class="dgm-edge" marker-end="url(#t9-arrow)" d="M301 162 L301 192" />
-            <rect class="dgm-node--green dgm-node" x="196" y="194" width="210" height="40" rx="8" />
-            <text class="dgm-s" x="301" y="219" text-anchor="middle">openDatabase() · migrate · purge expired</text>
+            <rect class="dgm-node--blue dgm-node" x="20" y="194" width="176" height="40" rx="8" />
+            <text class="dgm-s" x="108" y="219" text-anchor="middle">versions.js · validate 1.xx.xx</text>
+            <path class="dgm-edge" marker-end="url(#t9-arrow)" d="M105 162 L105 194" />
+
+            <rect class="dgm-node--green dgm-node" x="204" y="194" width="214" height="40" rx="8" />
+            <text class="dgm-s" x="311" y="219" text-anchor="middle">openDatabase() · migrate · purge expired</text>
+            <path class="dgm-edge" marker-end="url(#t9-arrow)" d="M301 162 L311 194" />
 
             <rect class="dgm-node--soft dgm-node" x="452" y="108" width="240" height="126" rx="9" />
             <text class="dgm-t" x="468" y="132">Files touched at runtime</text>
@@ -799,7 +845,8 @@
       <div class="prose">
         <h3>Operations</h3>
         <ul>
-          <li><code>GET /api/health</code> reports tier, driver and server time; the UI health probe uses it.</li>
+          <li><code>GET /api/health</code> on :3001 reports tier, driver and server time; <code>GET /healthz</code> on :3000 reports <code>{ status, tier: "presentation", version }</code>. Both are dependency-free liveness probes.</li>
+          <li>Releases: bump <code>web/versions.json</code>, commit, tag <code>v1.xx.xx</code> and push with <code>npm.cmd run release -- … --push</code> (section 12). The web tier refuses to boot on an invalid registry.</li>
           <li>Backup = copy <code>leads.db</code> (plus the WAL) while the API is stopped, or use SQLite’s backup API.</li>
           <li>Schema changes use forward-only migrations in <code>ensureColumns()</code>; no destructive rewrites.</li>
           <li>Graceful restart: stop the supervisor, which terminates both children; no request is left half-written because SQLite transactions are atomic.</li>
@@ -813,7 +860,7 @@
         <span class="doc-section__num">10</span>
         <div>
           <h2>Testing &amp; quality</h2>
-          <p>One integration harness against a throwaway database, plus scripted browser runs.</p>
+          <p>One 75-check integration harness against a throwaway database, plus scripted browser runs.</p>
         </div>
       </div>
 
@@ -859,9 +906,17 @@
         <h3>How the suite runs</h3>
         <p>
           <code>npm test</code> builds a temporary SQLite file in the OS temp directory, seeds a
-          known administrator, boots the API on a spare port, and exercises the contract with a
-          cookie jar. The real <code>leads.db</code> is never opened. Processes are killed and the
-          temp directory removed in a <code>finally</code> block.
+          known administrator, boots the API on port 3137 and the web tier on 3138, and exercises
+          the contract with a cookie jar. The real <code>leads.db</code> is never opened.
+          Processes are killed and the temp directory removed in a <code>finally</code> block.
+        </p>
+        <p>
+          The presentation checks verify that anonymous <code>/fdd</code> and
+          <code>/versions</code> requests redirect to sign-in; that <code>/fdd</code>,
+          <code>/tdd</code> (ERD, 12 sections, build versioning) and <code>/versions</code>
+          (current build, baseline, history, docs assets and sidebar badge) render for the
+          signed-in administrator; and that <code>/dashboard</code> renders. The release
+          workflow runs this suite before bumping the version.
         </p>
       </div>
     </section>
@@ -899,6 +954,7 @@
             <circle cx="210" cy="130" r="8" fill="#18181b" /><text x="210" y="133" fill="#fff" font-size="8" text-anchor="middle">3</text>
             <circle cx="330" cy="170" r="8" fill="#18181b" /><text x="330" y="173" fill="#fff" font-size="8" text-anchor="middle">4</text>
             <circle cx="90" cy="170" r="8" fill="#18181b" /><text x="90" y="173" fill="#fff" font-size="8" text-anchor="middle">5</text>
+            <circle cx="150" cy="130" r="8" fill="#18181b" /><text x="150" y="133" fill="#fff" font-size="8" text-anchor="middle">6</text>
 
             <g class="dgm-s">
               <text x="392" y="56">1 · native module rebuild breaks on Node upgrade</text>
@@ -906,11 +962,12 @@
               <text x="392" y="96">3 · single-process write contention at high load</text>
               <text x="392" y="116">4 · reset link delivery is manual</text>
               <text x="392" y="136">5 · SQLite file corruption without backups</text>
+              <text x="392" y="156">6 · release version drifts from the published tag</text>
             </g>
           </svg>
         </div>
         <figcaption class="figure__caption">
-          <b>Figure 11.</b> Risk heat map — likelihood × impact, with the five tracked risks.
+          <b>Figure 11.</b> Risk heat map — likelihood × impact, with the six tracked risks.
         </figcaption>
       </figure>
 
@@ -923,6 +980,7 @@
             <tr><td>Write contention</td><td>WAL enables concurrent readers; writes are short and synchronous</td><td>Engineering</td></tr>
             <tr><td>No email provider</td><td>Reset link surfaced in-app; SMTP hook isolated for replacement</td><td>Product</td></tr>
             <tr><td>No backups</td><td>Single-file database is trivially copyable; procedure documented</td><td>Ops</td></tr>
+            <tr><td>Release version drifts from tag</td><td><code>versions.js</code> rejects malformed or duplicate registries at boot; the release helper bumps, commits, tags and pushes one <code>v1.xx.xx</code></td><td>Engineering</td></tr>
           </tbody>
         </table>
       </div>
@@ -933,13 +991,182 @@
           <li><strong>No bundler.</strong> Plain ES modules and separate CSS files keep the deployable artefact readable and the stack small.</li>
           <li><strong>Session cookies over JWT.</strong> Revocation must be immediate; a server-side session table makes “sign out everywhere” trivial.</li>
           <li><strong>Two packages.</strong> Enforcing the tier boundary at the dependency level is cheaper than code review vigilance.</li>
-          <li><strong>Documents in-app.</strong> FDD/TDD live behind the same authentication as the product, so they cannot drift out of sync unnoticed.</li>
+          <li><strong>Documents in-app.</strong> FDD, TDD and Versions live behind the same authentication as the product, so they cannot drift out of sync unnoticed.</li>
+          <li><strong>Version ledger in-app.</strong> <code>web/versions.json</code> is validated at boot and rendered by <code>/versions</code>; the sidebar badge, <code>/healthz</code> and this document all read the same current version.</li>
+          <li><strong>Annotated tag per build.</strong> <code>scripts/release.mjs</code> maps every <code>1.xx.xx</code> build to one release commit and a matching Git tag on GitHub.</li>
         </ul>
+      </div>
+    </section>
+
+    <!-- ────────────────────────────── 12 ─────────────────────────────── -->
+    <section class="doc-section reveal" id="versioning">
+      <div class="doc-section__head">
+        <span class="doc-section__num">12</span>
+        <div>
+          <h2>Build versioning &amp; release pipeline</h2>
+          <p>Every change gets a <code>1.xx.xx</code> build, validated at boot, recorded and tagged on GitHub.</p>
+        </div>
+      </div>
+
+      <div class="prose">
+        <p>
+          Versioning is part of the product, not a manual convention.
+          <code>web/versions.json</code> holds the current build, the baseline, the public
+          repository URL and the newest-first history; the presentation tier loads it through
+          <code>web/versions.js</code> on every start. A malformed or inconsistent registry stops
+          the web tier before it can serve a single page.
+        </p>
+      </div>
+
+      <figure class="figure">
+        <div class="figure__canvas">
+          <svg viewBox="0 0 720 242" role="img" aria-labelledby="t12-title">
+            <title id="t12-title">Version registry, validator and consumers</title>
+            <defs>
+              <marker id="t12-arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto">
+                <path d="M0 0 L7 3.5 L0 7 z" class="dgm-head" />
+              </marker>
+            </defs>
+
+            <rect class="dgm-node--soft dgm-node" x="20" y="18" width="186" height="66" rx="10" />
+            <text class="dgm-t" x="36" y="42">release.mjs</text>
+            <text class="dgm-s" x="36" y="59">bump · record · commit</text>
+            <text class="dgm-s" x="36" y="74">tag v1.xx.xx · push</text>
+
+            <path class="dgm-edge" marker-end="url(#t12-arrow)" d="M206 51 H 250" />
+
+            <rect class="dgm-node--dark dgm-node" x="252" y="18" width="190" height="66" rx="10" />
+            <text class="dgm-t dgm-t--inv" x="268" y="42">web/versions.json</text>
+            <text class="dgm-s dgm-s--inv" x="268" y="59">single source of truth</text>
+            <text class="dgm-s dgm-s--inv" x="268" y="74">current · baseline · history</text>
+
+            <path class="dgm-edge" marker-end="url(#t12-arrow)" d="M442 51 H 492" />
+
+            <rect class="dgm-node--blue dgm-node" x="494" y="18" width="206" height="66" rx="10" />
+            <text class="dgm-t" x="510" y="42">web/versions.js</text>
+            <text class="dgm-s" x="510" y="59">validate 1.xx.xx at boot</text>
+            <text class="dgm-s" x="510" y="74">export registry · currentVersion</text>
+
+            <path class="dgm-edge" d="M597 84 V 120" />
+            <text class="dgm-s" x="360" y="112" text-anchor="middle">validated registry → every render</text>
+            <path class="dgm-edge" d="M97 120 H 622" />
+            <path class="dgm-edge" marker-end="url(#t12-arrow)" d="M97 120 V 148" />
+            <path class="dgm-edge" marker-end="url(#t12-arrow)" d="M272 120 V 148" />
+            <path class="dgm-edge" marker-end="url(#t12-arrow)" d="M447 120 V 148" />
+            <path class="dgm-edge" marker-end="url(#t12-arrow)" d="M622 120 V 148" />
+
+            <rect class="dgm-node--soft dgm-node" x="20" y="150" width="155" height="62" rx="9" />
+            <text class="dgm-t" x="97" y="174" text-anchor="middle">Sidebar badge</text>
+            <text class="dgm-s" x="97" y="191" text-anchor="middle">every page</text>
+
+            <rect class="dgm-node--soft dgm-node" x="195" y="150" width="155" height="62" rx="9" />
+            <text class="dgm-t" x="272" y="174" text-anchor="middle">/versions page</text>
+            <text class="dgm-s" x="272" y="191" text-anchor="middle">registry + history</text>
+
+            <rect class="dgm-node--soft dgm-node" x="370" y="150" width="155" height="62" rx="9" />
+            <text class="dgm-t" x="447" y="174" text-anchor="middle">/healthz</text>
+            <text class="dgm-s" x="447" y="191" text-anchor="middle">{ tier, version }</text>
+
+            <rect class="dgm-node--soft dgm-node" x="545" y="150" width="155" height="62" rx="9" />
+            <text class="dgm-t" x="622" y="174" text-anchor="middle">TDD build meta</text>
+            <text class="dgm-s" x="622" y="191" text-anchor="middle">build v1.xx.xx</text>
+
+            <text class="dgm-s" x="360" y="234" text-anchor="middle">release.mjs updates the registry · versions.js gates what every page can render</text>
+          </svg>
+        </div>
+        <figcaption class="figure__caption">
+          <b>Figure 12.</b> Version pipeline — registry writes flow through the startup validator to every version surface.
+          <span class="figure__tag">animated</span>
+        </figcaption>
+      </figure>
+
+      <div class="prose">
+        <h3>Registry invariants</h3>
+        <p><code>web/versions.js</code> refuses to start unless all of these hold:</p>
+        <ul>
+          <li><strong>Format:</strong> <code>current</code>, <code>baseline</code> and every history entry match <code>1.xx.xx</code> with two zero-padded digit pairs per group.</li>
+          <li><strong>Head matches current:</strong> the first history entry's version equals <code>current</code>.</li>
+          <li><strong>Unique versions:</strong> no version appears twice in the history.</li>
+          <li><strong>Matching tags:</strong> each entry's <code>tag</code> is exactly <code>v&lt;version&gt;</code>.</li>
+        </ul>
+        <p>
+          The validated <code>currentVersion</code> is injected into every rendered page
+          (<code>app.locals.currentVersion</code> and the <code>view()</code> locals), drives the
+          sidebar badge and this document's meta and footer, and is returned by
+          <code>GET /healthz</code>. The <code>/versions</code> page receives the full
+          <code>registry</code> and <code>history</code> and renders its current-build card,
+          timeline, scheme diagram and seven-step release stepper directly from those locals.
+        </p>
+      </div>
+
+      <div class="dtable-wrap">
+        <table class="dtable">
+          <thead><tr><th>Surface</th><th>Source</th><th>What it shows</th></tr></thead>
+          <tbody>
+            <tr><td class="mono">web/versions.json</td><td>single source of truth</td><td><code>current</code>, <code>baseline</code>, <code>repositoryUrl</code>, <code>history[]</code></td></tr>
+            <tr><td class="mono">web/versions.js</td><td>loader + validator</td><td>Exports registry, current version and history; throws on invalid data</td></tr>
+            <tr><td class="mono">Sidebar badge</td><td><code>currentVersion</code> local</td><td>Versions nav link on every authenticated page</td></tr>
+            <tr><td class="mono">/versions</td><td>registry + history locals</td><td>Current build, history timeline, scheme, release workflow, verification</td></tr>
+            <tr><td class="mono">/healthz</td><td>web tier liveness</td><td><code>{ status: "ok", tier: "presentation", version }</code></td></tr>
+            <tr><td class="mono">TDD-001 meta</td><td><code>currentVersion</code> local</td><td>Build shown in the contents rail, hero chip and footer</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="prose">
+        <h3>Release workflow</h3>
+        <p>
+          After every change or build, <code>scripts/release.mjs</code> (aliased as
+          <code>npm run release</code>) updates the registry and can commit, tag and push in one
+          step. Builds increment the last pair (<code>1.00.01 → 1.00.02</code>); after
+          <code>1.00.99</code> or with <code>--release</code> the middle pair advances and the
+          last pair resets to <code>00</code> (<code>1.01.00</code>).
+        </p>
+      </div>
+
+      <div class="dtable-wrap">
+        <table class="dtable">
+          <thead><tr><th>Step</th><th>Action</th><th>Guarantee</th></tr></thead>
+          <tbody>
+            <tr><td>1 · Implement</td><td>Edit <code>api/</code>, <code>web/</code>, <code>scripts/</code></td><td>Source only — no credentials, database or markdown in the public repo</td></tr>
+            <tr><td>2 · Verify</td><td><code>npm test</code></td><td>75 checks against a throwaway database on ports 3137 / 3138</td></tr>
+            <tr><td>3 · Bump</td><td><code>node scripts/release.mjs …</code></td><td>Build pair +1 (or release pair with <code>--release</code>); <code>--dry-run</code> previews</td></tr>
+            <tr><td>4 · Record</td><td>Prepend the history entry</td><td>Title, summary, change bullets, date, test result and tag</td></tr>
+            <tr><td>5 · Commit</td><td><code>git add -A &amp;&amp; git commit</code></td><td>Message <code>Release v1.xx.xx - &lt;title&gt;</code></td></tr>
+            <tr><td>6 · Tag</td><td><code>git tag -a v1.xx.xx</code></td><td>Annotated tag attached to the release commit</td></tr>
+            <tr><td>7 · Push</td><td><code>git push origin main</code> + tag</td><td>Code and tag published to GitHub; documentation repo updated alongside</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <pre class="vcode"><code># verify, then bump + record + commit + tag + push in one step
+npm.cmd test
+npm.cmd run release -- --title "Short title" --summary "What changed" --change "Bullet one" --change "Bullet two" --tests "75/75" --push</code></pre>
+
+      <div class="callout callout--info">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
+        <div><b>Windows &amp; credentials:</b> PowerShell blocks <code>npm.ps1</code> — use <code>npm.cmd</code> and keep the release command on one line. Without <code>--push</code> the helper only edits <code>web/versions.json</code> and prints the commit, tag and push commands. Supply Git credentials through the operator's credential helper or a process-scoped environment variable; never store tokens in the repository.</div>
+      </div>
+
+      <div class="dtable-wrap">
+        <table class="dtable">
+          <thead><tr><th>Build</th><th>Tag</th><th>Date</th><th>Change</th><th>Tests</th></tr></thead>
+          <tbody>
+            <tr><td class="mono">1.00.02</td><td class="mono">v1.00.02</td><td>17 Dec 2026</td><td>TDD-001 updated to rev 3.0 — build versioning, 20 endpoints, 12 sections, 75 checks</td><td>75/75</td></tr>
+            <tr><td class="mono">1.00.01</td><td class="mono">v1.00.01</td><td>17 Dec 2026</td><td>Versions module and release ledger; sidebar badge; 75 checks</td><td>75/75</td></tr>
+            <tr><td class="mono">1.00.00</td><td class="mono">v1.00.00</td><td>17 Dec 2026</td><td>Baseline application (<code>40012a3</code>)</td><td>72/72</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="callout callout--info">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
+        <div><b>Live ledger:</b> the authoritative, always-current timeline is rendered at <a href="/versions">/versions</a> from <code>web/versions.json</code>. The table above snapshots the history at TDD revision 3.0; entries are immutable once tagged.</div>
       </div>
 
       <div class="doc-foot">
-        <span><b>TDD-001</b> · Approved 13 Dec 2026</span>
-        <span>Review with each schema or auth change</span>
+        <span><b>TDD-001</b> · Rev 3.0 · 17 Dec 2026 · Covers build v<%= currentVersion %></span>
+        <span>Review with each schema, auth or release change</span>
       </div>
     </section>
 
