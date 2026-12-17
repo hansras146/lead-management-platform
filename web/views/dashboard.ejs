@@ -1,0 +1,98 @@
+<%- include('partials/shell-top', { title: 'Dashboard', active: 'dashboard', user }) %>
+
+<div class="page-head">
+  <div>
+    <h1>Dashboard</h1>
+    <p>Welcome back, <%= user.full_name.split(' ')[0] %>. Here is your pipeline at a glance.</p>
+  </div>
+  <div class="page-head__actions">
+    <a class="btn btn--secondary" href="/leads">
+      <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+      View pipeline
+    </a>
+    <a class="btn btn--primary" href="/leads?new=1">
+      <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+      New lead
+    </a>
+  </div>
+</div>
+
+<section class="grid grid--stats" aria-label="Key metrics">
+  <article class="stat">
+    <div class="stat__top">
+      <span class="stat__icon stat__icon--blue" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+      </span>
+    </div>
+    <div class="stat__value" data-stat="total">—</div>
+    <div class="stat__label">Total leads</div>
+  </article>
+
+  <article class="stat">
+    <div class="stat__top">
+      <span class="stat__icon stat__icon--green" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+      </span>
+    </div>
+    <div class="stat__value" data-stat="qualified">—</div>
+    <div class="stat__label">Qualified leads</div>
+  </article>
+
+  <article class="stat">
+    <div class="stat__top">
+      <span class="stat__icon stat__icon--violet" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m7 14 4-4 3 3 5-6"/></svg>
+      </span>
+    </div>
+    <div class="stat__value" data-stat="conversion">—</div>
+    <div class="stat__label">Conversion rate</div>
+  </article>
+
+  <article class="stat">
+    <div class="stat__top">
+      <span class="stat__icon stat__icon--amber" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+      </span>
+    </div>
+    <div class="stat__value" data-stat="last_7_days">—</div>
+    <div class="stat__label">New this week</div>
+  </article>
+</section>
+
+<section class="grid grid--2" style="margin-top:12px;">
+  <article class="card">
+    <div class="card__head">
+      <div>
+        <div class="card__title">Recent leads</div>
+        <div class="card__sub">Latest prospects captured</div>
+      </div>
+      <a class="btn btn--secondary btn--sm" href="/leads">View all</a>
+    </div>
+    <div class="table-wrap">
+      <table class="table">
+        <thead>
+          <tr><th scope="col">Name</th><th scope="col">Company</th><th scope="col">Status</th></tr>
+        </thead>
+        <tbody id="recent-rows">
+          <tr><td colspan="3"><div class="table-empty">Loading…</div></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </article>
+
+  <article class="card">
+    <div class="card__head">
+      <div>
+        <div class="card__title">Pipeline breakdown</div>
+        <div class="card__sub">Leads by stage</div>
+      </div>
+    </div>
+    <div class="card__body">
+      <div class="legend" id="pipeline">
+        <div class="legend__row"><span class="legend__label">Loading…</span></div>
+      </div>
+    </div>
+  </article>
+</section>
+
+<%- include('partials/shell-bottom', { user, apiBase, pageScript: 'dashboard.js' }) %>

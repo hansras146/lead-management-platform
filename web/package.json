@@ -1,0 +1,19 @@
+{
+  "name": "leadflow-web",
+  "version": "1.0.0",
+  "description": "Tier 1 (presentation): Node.js + EJS front end for the LeadFlow lead capture CRUD app.",
+  "private": true,
+  "type": "module",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "ejs": "^3.1.10",
+    "express": "^4.21.2"
+  }
+}

@@ -1,0 +1,128 @@
+<%- include('partials/shell-top', { title: 'Leads', active: 'leads', user }) %>
+
+<div class="page-head">
+  <div>
+    <h1>Leads</h1>
+    <p>Capture, qualify and manage every prospect in one pipeline.</p>
+  </div>
+  <div class="page-head__actions">
+    <button class="btn btn--primary" type="button" id="new-lead-btn">
+      <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+      New lead
+    </button>
+  </div>
+</div>
+
+<section class="card">
+  <div class="card__head">
+    <div class="toolbar" style="flex:1;">
+      <label class="toolbar__search" for="lead-search">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+        <input id="lead-search" type="search" placeholder="Search leads…" value="<%= query %>" autocomplete="off" />
+      </label>
+      <div class="chips" role="group" aria-label="Filter by status">
+        <button class="chip is-active" type="button" data-status="">All</button>
+        <button class="chip" type="button" data-status="New">New</button>
+        <button class="chip" type="button" data-status="Contacted">Contacted</button>
+        <button class="chip" type="button" data-status="Qualified">Qualified</button>
+        <button class="chip" type="button" data-status="Lost">Lost</button>
+      </div>
+    </div>
+    <span class="badge badge--plain" id="lead-count">—</span>
+  </div>
+
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr>
+          <th scope="col">Name</th>
+          <th scope="col">Company</th>
+          <th scope="col">Source</th>
+          <th scope="col">Status</th>
+          <th scope="col">Updated</th>
+          <th scope="col" style="text-align:right;">Actions</th>
+        </tr>
+      </thead>
+      <tbody id="lead-rows">
+        <tr><td colspan="6"><div class="table-empty">Loading leads…</div></td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- slide-over editor -->
+<div class="scrim" id="lead-scrim" hidden></div>
+<aside class="drawer" id="lead-drawer" role="dialog" aria-modal="true" aria-labelledby="lead-drawer-title" aria-hidden="true">
+  <div class="drawer__head">
+    <div>
+      <h2 id="lead-drawer-title">New lead</h2>
+      <p id="lead-drawer-sub">Add a prospect to the pipeline</p>
+    </div>
+    <button class="icon-btn" type="button" data-close-drawer aria-label="Close panel">
+      <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+    </button>
+  </div>
+
+  <form id="lead-form" class="drawer__body" novalidate autocomplete="off">
+    <input type="hidden" id="lead-id" value="" />
+
+    <div class="field">
+      <label class="field__label" for="full_name">Full name <span class="req">*</span></label>
+      <input class="input" id="full_name" name="full_name" placeholder="Jane Doe" maxlength="120" required />
+      <p class="field__error" data-error-for="full_name" role="alert"></p>
+    </div>
+
+    <div class="field">
+      <label class="field__label" for="email">Work email <span class="req">*</span></label>
+      <input class="input" id="email" name="email" type="email" placeholder="jane@acmecorp.com" maxlength="200" required />
+      <p class="field__error" data-error-for="email" role="alert"></p>
+    </div>
+
+    <div class="field">
+      <label class="field__label" for="phone">Phone number</label>
+      <input class="input" id="phone" name="phone" type="tel" placeholder="+1 (555) 234-5678" maxlength="40" />
+    </div>
+
+    <div class="field">
+      <label class="field__label" for="company">Company</label>
+      <input class="input" id="company" name="company" placeholder="Acme Corporation" maxlength="120" />
+    </div>
+
+    <div class="field">
+      <label class="field__label" for="source">Lead source</label>
+      <select class="select" id="source" name="source">
+        <option value="Website">Website</option>
+        <option value="Inbound Website">Inbound Website</option>
+        <option value="LinkedIn">LinkedIn</option>
+        <option value="Referral">Referral</option>
+        <option value="Conference">Conference</option>
+        <option value="Outbound">Outbound</option>
+        <option value="Other">Other</option>
+      </select>
+    </div>
+
+    <div class="field">
+      <label class="field__label" for="status">Status</label>
+      <select class="select" id="status" name="status">
+        <option value="New">New</option>
+        <option value="Contacted">Contacted</option>
+        <option value="Qualified">Qualified</option>
+        <option value="Lost">Lost</option>
+      </select>
+    </div>
+
+    <div class="field">
+      <label class="field__label" for="notes">Notes</label>
+      <textarea class="textarea" id="notes" name="notes" rows="3" maxlength="2000" placeholder="Context from the intake call or event…"></textarea>
+    </div>
+  </form>
+
+  <div class="drawer__foot">
+    <button class="btn btn--secondary" type="button" data-close-drawer>Cancel</button>
+    <button class="btn btn--primary" type="submit" form="lead-form" id="lead-submit">
+      <span id="lead-submit-label">Save lead</span>
+    </button>
+  </div>
+</aside>
+
+<%- include('partials/shell-bottom', { user, apiBase, pageScript: 'leads.js' }) %>

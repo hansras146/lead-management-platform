@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title><%= title %> · LeadFlow CRM</title>
+  <meta name="description" content="LeadFlow CRM — 3-tier lead capture and pipeline management." />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23e11d48'/%3E%3Cpath d='M17 7l-7 10h5l-1 8 7-11h-5z' fill='white'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/metronic.css" />
+  <% if (typeof pageStyles !== 'undefined' && pageStyles) { %>
+  <link rel="stylesheet" href="/<%= pageStyles %>" />
+  <% } %>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar" id="sidebar" aria-label="Main navigation">
+    <div class="sidebar__brand">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M13 2 4 14h6l-1 8 9-12h-6l1-8z" />
+        </svg>
+      </span>
+      <span class="brand-text">
+        <b>LeadFlow CRM</b>
+        <span>Lead Capture</span>
+      </span>
+    </div>
+
+    <nav class="sidebar__nav">
+      <div class="nav-section">
+        <div class="nav-section__label">Main</div>
+        <a class="nav-link <%= active === 'dashboard' ? 'is-active' : '' %>" href="/dashboard">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>
+          Dashboard
+        </a>
+        <a class="nav-link <%= active === 'leads' ? 'is-active' : '' %>" href="/leads">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          Leads
+        </a>
+        <% if (user && user.role === 'admin') { %>
+        <a class="nav-link <%= active === 'users' ? 'is-active' : '' %>" href="/users">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          Users
+          <span class="nav-link__badge">Admin</span>
+        </a>
+        <% } %>
+      </div>
+
+      <div class="nav-section">
+        <div class="nav-section__label">Documentation</div>
+        <a class="nav-link <%= active === 'fdd' ? 'is-active' : '' %>" href="/fdd">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M8 13h8"/><path d="M8 17h5"/></svg>
+          Functional design
+        </a>
+        <a class="nav-link <%= active === 'tdd' ? 'is-active' : '' %>" href="/tdd">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m8 6-6 6 6 6"/><path d="m16 6 6 6-6 6"/><path d="M14 4l-4 16"/></svg>
+          Technical design
+        </a>
+      </div>
+
+      <div class="nav-section">
+        <div class="nav-section__label">Account</div>
+        <a class="nav-link <%= active === 'account' ? 'is-active' : '' %>" href="/account">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1.11-1.55 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.7 1.7 0 0 0 .34-1.87 1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09a1.7 1.7 0 0 0 1.55-1.11 1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 1.87.34H9a1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1 1.55 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87V9a1.7 1.7 0 0 0 1.55 1H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1z"/></svg>
+          Settings
+        </a>
+        <button class="nav-link" type="button" data-action="logout" style="width:100%;background:transparent;border:0;cursor:pointer;text-align:left;">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg>
+          Sign out
+        </button>
+      </div>
+    </nav>
+
+    <div class="sidebar__footer">
+      <a class="sidebar-user" href="/account">
+        <span class="avatar avatar--dark" aria-hidden="true"><%= (user?.full_name || 'U').split(' ').map(p => p[0]).slice(0,2).join('').toUpperCase() %></span>
+        <span class="sidebar-user__meta">
+          <b><%= user?.full_name || 'User' %></b>
+          <span><%= user?.role === 'admin' ? 'Administrator' : 'Agent' %></span>
+        </span>
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="opacity:.6"><path d="m9 18 6-6-6-6"/></svg>
+      </a>
+    </div>
+  </aside>
+
+  <div class="sidebar__scrim" id="sidebar-scrim" hidden></div>
+
+  <div class="main">
+    <header class="topbar">
+      <button class="topbar__hamburger" id="sidebar-toggle" type="button" aria-label="Open navigation" aria-expanded="false">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+      </button>
+
+      <nav class="crumbs" aria-label="Breadcrumb">
+        <span>LeadFlow</span>
+        <span class="crumbs__sep" aria-hidden="true">/</span>
+        <b><%= title %></b>
+      </nav>
+
+      <div class="topbar__spacer"></div>
+
+      <form class="topbar__search" action="/leads" method="get" role="search">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+        <input type="search" name="search" placeholder="Search leads…" aria-label="Search leads" />
+      </form>
+
+      <button class="icon-btn" type="button" aria-label="Notifications">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10.3 21a2 2 0 0 0 3.4 0"/></svg>
+        <span class="icon-btn__dot" aria-hidden="true"></span>
+      </button>
+
+      <div class="user-menu" id="user-menu">
+        <button class="user-menu__trigger" type="button" aria-haspopup="menu" aria-expanded="false" id="user-menu-trigger">
+          <span class="avatar" aria-hidden="true"><%= (user?.full_name || 'U').split(' ').map(p => p[0]).slice(0,2).join('').toUpperCase() %></span>
+          <span class="user-menu__name"><%= user?.full_name || 'User' %></span>
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+        </button>
+        <div class="dropdown" id="user-menu-dropdown" role="menu">
+          <div class="dropdown__header">
+            <b><%= user?.full_name || 'User' %></b>
+            <span><%= user?.email || '' %></span>
+          </div>
+          <a class="dropdown__item" href="/account" role="menuitem">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M20 21a8 8 0 1 0-16 0"/></svg>
+            My profile
+          </a>
+          <a class="dropdown__item" href="/account#password" role="menuitem">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="10" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            Change password
+          </a>
+          <div class="dropdown__sep"></div>
+          <button class="dropdown__item dropdown__item--danger" type="button" role="menuitem" data-action="logout">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg>
+            Sign out
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <div class="content" id="content">

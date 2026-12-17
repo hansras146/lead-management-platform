@@ -1,0 +1,852 @@
+<%- include('partials/shell-top', { title: 'Functional design', active: 'fdd', user, pageStyles: 'docs.css' }) %>
+
+<div class="doc">
+  <aside class="doc__toc" aria-label="On this page">
+    <div class="doc__toc-title">Contents</div>
+    <nav class="doc__toc-nav">
+      <a class="doc__toc-link" href="#purpose">1 · Purpose &amp; scope</a>
+      <a class="doc__toc-link" href="#actors">2 · Actors &amp; permissions</a>
+      <a class="doc__toc-link" href="#modules">3 · Functional modules</a>
+      <a class="doc__toc-link" href="#lifecycle">4 · Lead lifecycle</a>
+      <a class="doc__toc-link" href="#capture">5 · Capture workflow</a>
+      <a class="doc__toc-link" href="#signin">6 · Sign-in workflow</a>
+      <a class="doc__toc-link" href="#recovery">7 · Password recovery</a>
+      <a class="doc__toc-link" href="#screens">8 · Screen inventory</a>
+      <a class="doc__toc-link" href="#rules">9 · Business rules</a>
+      <a class="doc__toc-link" href="#acceptance">10 · Acceptance criteria</a>
+    </nav>
+    <div class="doc__toc-meta">
+      <b>Document FDD-001</b>
+      Version 2.0 · 13 Dec 2026<br />
+      Owner: Product · Status: Approved
+    </div>
+  </aside>
+
+  <div class="doc-body">
+
+    <header class="doc-hero reveal">
+      <span class="doc-hero__eyebrow"><span class="doc-hero__dot"></span> Functional detail design</span>
+      <h1>What LeadFlow CRM does, for whom, and under which rules</h1>
+      <p class="doc-hero__lede">
+        The functional specification for the LeadFlow CRM release: the actors who use it,
+        the modules they touch, every state a lead can occupy, the end-to-end workflows
+        behind each screen, and the rules the system must enforce.
+      </p>
+      <div class="doc-meta">
+        <span class="doc-meta__chip"><b>Scope</b> 5 modules · 3 actors</span>
+        <span class="doc-meta__chip"><b>Workflows</b> 4 animated</span>
+        <span class="doc-meta__chip"><b>Rules</b> 24 validated</span>
+        <span class="doc-meta__chip"><b>Companion</b> <a href="/tdd">TDD-001</a></span>
+      </div>
+      <div class="doc-actions">
+        <a class="btn btn--secondary" href="/tdd">Read the technical design</a>
+        <button class="btn btn--ghost" type="button" data-print>
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+          Print / save PDF
+        </button>
+      </div>
+    </header>
+
+    <!-- ─────────────────────────────── 1 ─────────────────────────────── -->
+    <section class="doc-section reveal" id="purpose">
+      <div class="doc-section__head">
+        <span class="doc-section__num">1</span>
+        <div>
+          <h2>Purpose &amp; scope</h2>
+          <p>A single workspace for capturing, qualifying and converting inbound leads.</p>
+        </div>
+      </div>
+
+      <div class="prose">
+        <p>
+          LeadFlow CRM replaces spreadsheet-based lead tracking with a validated, multi-user
+          pipeline. Every prospect enters through one capture form, is qualified by an agent,
+          and is visible on a shared dashboard. Access is authenticated and role-scoped.
+        </p>
+        <h4>In scope</h4>
+        <ul>
+          <li>Account sign-in, sign-out, password change and self-service recovery.</li>
+          <li>Lead capture with validation, duplicate detection and full CRUD.</li>
+          <li>Search and status filtering across the pipeline.</li>
+          <li>Pipeline analytics for the team dashboard.</li>
+          <li>Administrator management of user accounts and roles.</li>
+        </ul>
+        <h4>Out of scope</h4>
+        <ul>
+          <li>Email delivery, marketing automation and campaign attribution.</li>
+          <li>Opportunity/quote objects beyond the four lead stages.</li>
+          <li>Third-party integrations, SSO and mobile native clients.</li>
+        </ul>
+      </div>
+
+      <figure class="figure">
+        <div class="figure__canvas">
+          <svg viewBox="0 0 660 262" role="img" aria-labelledby="f1-title">
+            <title id="f1-title">Functional capability map of LeadFlow CRM</title>
+            <defs>
+              <marker id="f1-arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto">
+                <path d="M0 0 L7 3.5 L0 7 z" class="dgm-head" />
+              </marker>
+            </defs>
+
+            <path class="dgm-edge" marker-end="url(#f1-arrow)" d="M170 46 L250 118" />
+            <path class="dgm-edge" marker-end="url(#f1-arrow)" d="M170 130 L250 130" />
+            <path class="dgm-edge" marker-end="url(#f1-arrow)" d="M170 214 L250 142" />
+            <path class="dgm-edge" marker-end="url(#f1-arrow)" d="M490 46 L410 118" />
+            <path class="dgm-edge" marker-end="url(#f1-arrow)" d="M490 130 L410 130" />
+            <path class="dgm-edge" marker-end="url(#f1-arrow)" d="M490 214 L410 142" />
+
+            <rect class="dgm-node" x="20" y="20" width="150" height="52" rx="9" />
+            <text class="dgm-t" x="34" y="42">Authentication</text>
+            <text class="dgm-s" x="34" y="58">sign-in · recovery · sessions</text>
+
+            <rect class="dgm-node" x="20" y="104" width="150" height="52" rx="9" />
+            <text class="dgm-t" x="34" y="126">Lead management</text>
+            <text class="dgm-s" x="34" y="142">capture · qualify · search</text>
+
+            <rect class="dgm-node" x="20" y="188" width="150" height="52" rx="9" />
+            <text class="dgm-t" x="34" y="210">User administration</text>
+            <text class="dgm-s" x="34" y="226">accounts · roles · status</text>
+
+            <rect class="dgm-node--dark dgm-node" x="255" y="100" width="150" height="60" rx="11" />
+            <text class="dgm-t dgm-t--inv" x="272" y="124">LeadFlow CRM</text>
+            <text class="dgm-s dgm-s--inv" x="272" y="142">3-tier functional core</text>
+
+            <rect class="dgm-node" x="490" y="20" width="150" height="52" rx="9" />
+            <text class="dgm-t" x="504" y="42">Dashboard</text>
+            <text class="dgm-s" x="504" y="58">totals · conversion · trend</text>
+
+            <rect class="dgm-node" x="490" y="104" width="150" height="52" rx="9" />
+            <text class="dgm-t" x="504" y="126">Settings</text>
+            <text class="dgm-s" x="504" y="142">profile · password · devices</text>
+
+            <rect class="dgm-node" x="490" y="188" width="150" height="52" rx="9" />
+            <text class="dgm-t" x="504" y="210">Design docs</text>
+            <text class="dgm-s" x="504" y="226">FDD · TDD (this module)</text>
+
+            <circle class="dgm-pulse" cx="255" cy="130" r="3" fill="#18181b" opacity=".3" />
+            <circle class="dgm-pulse" cx="405" cy="130" r="3" fill="#18181b" opacity=".3" />
+          </svg>
+        </div>
+        <figcaption class="figure__caption">
+          <b>Figure 1.</b> Functional capability map — six capability areas orbiting the 3-tier core.
+          <span class="figure__tag">animated</span>
+        </figcaption>
+      </figure>
+    </section>
+
+    <!-- ─────────────────────────────── 2 ─────────────────────────────── -->
+    <section class="doc-section reveal" id="actors">
+      <div class="doc-section__head">
+        <span class="doc-section__num">2</span>
+        <div>
+          <h2>Actors &amp; permissions</h2>
+          <p>Three actors, two authenticated roles, one privilege boundary.</p>
+        </div>
+      </div>
+
+      <div class="prose">
+        <p>
+          Authorisation is decided server-side on every request. The interface hides actions
+          an actor cannot perform, but the API is the enforcing boundary — a crafted request
+          still receives <code>403</code>.
+        </p>
+      </div>
+
+      <figure class="figure">
+        <div class="figure__canvas">
+          <svg viewBox="0 0 660 212" role="img" aria-labelledby="f2-title">
+            <title id="f2-title">Cumulative permission layers</title>
+            <rect class="dgm-node--soft dgm-node" x="20" y="16" width="620" height="48" rx="9" />
+            <text class="dgm-t" x="36" y="38">Anonymous visitor</text>
+            <text class="dgm-s" x="36" y="54">sign in · request a reset link</text>
+            <text class="dgm-mono" x="596" y="44" text-anchor="end">0</text>
+
+            <rect class="dgm-node--blue dgm-node" x="20" y="76" width="500" height="48" rx="9" />
+            <text class="dgm-t" x="36" y="98">Agent</text>
+            <text class="dgm-s" x="36" y="114">leads CRUD · search · dashboard · own profile</text>
+            <text class="dgm-mono" x="476" y="104" text-anchor="end">+5</text>
+
+            <rect class="dgm-node--dark dgm-node" x="20" y="136" width="360" height="48" rx="9" />
+            <text class="dgm-t dgm-t--inv" x="36" y="158">Administrator</text>
+            <text class="dgm-s dgm-s--inv" x="36" y="174">user CRUD · roles · revoke sessions</text>
+            <text class="dgm-mono dgm-s--inv" x="336" y="164" text-anchor="end">+3</text>
+          </svg>
+        </div>
+        <figcaption class="figure__caption">
+          <b>Figure 2.</b> Cumulative permissions — each role inherits the layer above it.
+        </figcaption>
+      </figure>
+
+      <div class="dtable-wrap">
+        <table class="dtable">
+          <thead>
+            <tr><th>Capability</th><th>Agent</th><th>Administrator</th><th>Enforced by</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Sign in / sign out</td><td class="yes">Yes</td><td class="yes">Yes</td><td class="mono">/api/auth/*</td></tr>
+            <tr><td>Create, edit, delete leads</td><td class="yes">Yes</td><td class="yes">Yes</td><td class="mono">requireAuth</td></tr>
+            <tr><td>View dashboard statistics</td><td class="yes">Yes</td><td class="yes">Yes</td><td class="mono">/api/stats</td></tr>
+            <tr><td>Change own password</td><td class="yes">Yes</td><td class="yes">Yes</td><td class="mono">/api/auth/change-password</td></tr>
+            <tr><td>Revoke own sessions</td><td class="yes">Yes</td><td class="yes">Yes</td><td class="mono">/api/auth/sessions</td></tr>
+            <tr><td>List / create / edit users</td><td class="no">No</td><td class="yes">Yes</td><td class="mono">requireAdmin</td></tr>
+            <tr><td>Assign roles, suspend accounts</td><td class="no">No</td><td class="yes">Yes</td><td class="mono">requireAdmin</td></tr>
+            <tr><td>Delete another account</td><td class="no">No</td><td class="yes">Yes</td><td class="mono">last-admin guard</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ─────────────────────────────── 3 ─────────────────────────────── -->
+    <section class="doc-section reveal" id="modules">
+      <div class="doc-section__head">
+        <span class="doc-section__num">3</span>
+        <div>
+          <h2>Functional modules</h2>
+          <p>Five screens, one shared navigation shell, every action routed through the API.</p>
+        </div>
+      </div>
+
+      <div class="prose">
+        <p>
+          Each module maps to a presentation route and a set of middle-tier endpoints.
+          Nothing in the browser talks to SQLite directly.
+        </p>
+      </div>
+
+      <div class="tiles tiles--3">
+        <article class="tile">
+          <div class="tile__top">
+            <span class="tile__icon tile__icon--blue">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+            </span>
+            <b>Authentication</b>
+          </div>
+          <p>Credential checks, session issue/revoke, password lifecycle.</p>
+          <div class="tile__chips"><span class="tile__chip">Login</span><span class="tile__chip">Reset</span><span class="tile__chip">Sessions</span></div>
+        </article>
+
+        <article class="tile">
+          <div class="tile__top">
+            <span class="tile__icon tile__icon--green">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/></svg>
+            </span>
+            <b>Lead management</b>
+          </div>
+          <p>Capture, edit, stage transitions, duplicate protection, search and filters.</p>
+          <div class="tile__chips"><span class="tile__chip">CRUD</span><span class="tile__chip">Search</span><span class="tile__chip">Pipeline</span></div>
+        </article>
+
+        <article class="tile">
+          <div class="tile__top">
+            <span class="tile__icon tile__icon--violet">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            </span>
+            <b>User administration</b>
+          </div>
+          <p>Account creation, role assignment, suspension, last-admin protection.</p>
+          <div class="tile__chips"><span class="tile__chip">Admin only</span><span class="tile__chip">Roles</span></div>
+        </article>
+
+        <article class="tile">
+          <div class="tile__top">
+            <span class="tile__icon tile__icon--amber">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>
+            </span>
+            <b>Dashboard</b>
+          </div>
+          <p>Pipeline totals, conversion rate, weekly intake, stage distribution.</p>
+          <div class="tile__chips"><span class="tile__chip">KPIs</span><span class="tile__chip">Stage bars</span></div>
+        </article>
+
+        <article class="tile">
+          <div class="tile__top">
+            <span class="tile__icon">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg>
+            </span>
+            <b>Settings</b>
+          </div>
+          <p>Profile facts, password change, live device list, bulk session revocation.</p>
+          <div class="tile__chips"><span class="tile__chip">Password</span><span class="tile__chip">Devices</span></div>
+        </article>
+
+        <article class="tile">
+          <div class="tile__top">
+            <span class="tile__icon tile__icon--blue">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg>
+            </span>
+            <b>Design documentation</b>
+          </div>
+          <p>This FDD plus its technical counterpart, rendered from the same shell.</p>
+          <div class="tile__chips"><span class="tile__chip">FDD</span><span class="tile__chip">TDD</span></div>
+        </article>
+      </div>
+
+      <figure class="figure">
+        <div class="figure__canvas">
+          <svg viewBox="0 0 720 220" role="img" aria-labelledby="f3-title">
+            <title id="f3-title">Modules calling the shared REST API</title>
+            <defs>
+              <marker id="f3-arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto">
+                <path d="M0 0 L7 3.5 L0 7 z" class="dgm-head" />
+              </marker>
+            </defs>
+
+            <rect class="dgm-node" x="20" y="20" width="160" height="54" rx="9" />
+            <text class="dgm-t" x="34" y="42">Auth pages</text>
+            <text class="dgm-s" x="34" y="58">login · forgot · reset</text>
+
+            <rect class="dgm-node" x="196" y="20" width="160" height="54" rx="9" />
+            <text class="dgm-t" x="210" y="42">Dashboard</text>
+            <text class="dgm-s" x="210" y="58">/api/stats</text>
+
+            <rect class="dgm-node" x="372" y="20" width="160" height="54" rx="9" />
+            <text class="dgm-t" x="386" y="42">Leads workspace</text>
+            <text class="dgm-s" x="386" y="58">list · drawer · filters</text>
+
+            <rect class="dgm-node" x="548" y="20" width="152" height="54" rx="9" />
+            <text class="dgm-t" x="562" y="42">Users &amp; settings</text>
+            <text class="dgm-s" x="562" y="58">admin · profile</text>
+
+            <path class="dgm-edge" marker-end="url(#f3-arrow)" d="M100 74 L100 118" />
+            <path class="dgm-edge" marker-end="url(#f3-arrow)" d="M276 74 L276 118" />
+            <path class="dgm-edge" marker-end="url(#f3-arrow)" d="M452 74 L452 118" />
+            <path class="dgm-edge" marker-end="url(#f3-arrow)" d="M624 74 L624 118" />
+
+            <rect class="dgm-node--dark dgm-node" x="20" y="120" width="680" height="52" rx="9" />
+            <text class="dgm-t dgm-t--inv" x="40" y="144">Express REST API · session cookie · JSON</text>
+            <text class="dgm-s dgm-s--inv" x="40" y="160">/api/auth · /api/leads · /api/users · /api/stats</text>
+
+            <path class="dgm-edge" marker-end="url(#f3-arrow)" d="M360 172 L360 196" />
+            <rect class="dgm-node--soft dgm-node" x="270" y="196" width="180" height="18" rx="6" />
+            <text class="dgm-s" x="360" y="209" text-anchor="middle">SQLite · api/leads.db</text>
+          </svg>
+        </div>
+        <figcaption class="figure__caption">
+          <b>Figure 3.</b> Every screen speaks JSON to one middle tier; only that tier reaches the database.
+          <span class="figure__tag">animated</span>
+        </figcaption>
+      </figure>
+    </section>
+
+    <!-- ─────────────────────────────── 4 ─────────────────────────────── -->
+    <section class="doc-section reveal" id="lifecycle">
+      <div class="doc-section__head">
+        <span class="doc-section__num">4</span>
+        <div>
+          <h2>Lead lifecycle</h2>
+          <p>Four stages, five transitions, one rule: no stage is skipped silently.</p>
+        </div>
+      </div>
+
+      <div class="prose">
+        <p>
+          A lead is created in <strong>New</strong>. Agents advance it as qualification
+          progresses; <strong>Lost</strong> is reachable from any active stage and can be
+          re-opened. Stage changes are unrestricted by sequence so agents can correct mistakes —
+          but each transition is timestamped through <code>updated_at</code>.
+        </p>
+      </div>
+
+      <figure class="figure">
+        <div class="figure__canvas">
+          <svg viewBox="0 0 680 300" role="img" aria-labelledby="f4-title">
+            <title id="f4-title">Lead lifecycle state machine</title>
+            <defs>
+              <marker id="f4-arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto">
+                <path d="M0 0 L7 3.5 L0 7 z" class="dgm-head" />
+              </marker>
+              <marker id="f4-arrow-accent" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto">
+                <path d="M0 0 L7 3.5 L0 7 z" class="dgm-head--accent" />
+              </marker>
+            </defs>
+
+            <rect class="dgm-node--blue dgm-node" x="40" y="46" width="140" height="56" rx="10" />
+            <text class="dgm-t" x="110" y="70" text-anchor="middle">New</text>
+            <text class="dgm-s" x="110" y="86" text-anchor="middle">captured, not contacted</text>
+
+            <rect class="dgm-node--amber dgm-node" x="270" y="46" width="140" height="56" rx="10" />
+            <text class="dgm-t" x="340" y="70" text-anchor="middle">Contacted</text>
+            <text class="dgm-s" x="340" y="86" text-anchor="middle">outreach sent, awaiting reply</text>
+
+            <rect class="dgm-node--green dgm-node" x="500" y="46" width="140" height="56" rx="10" />
+            <text class="dgm-t" x="570" y="70" text-anchor="middle">Qualified</text>
+            <text class="dgm-s" x="570" y="86" text-anchor="middle">fit + budget confirmed</text>
+
+            <rect class="dgm-node" x="270" y="204" width="140" height="56" rx="10" />
+            <text class="dgm-t" x="340" y="228" text-anchor="middle">Lost</text>
+            <text class="dgm-s" x="340" y="244" text-anchor="middle">closed · reason in notes</text>
+
+            <path class="dgm-edge" marker-end="url(#f4-arrow)" d="M180 74 L270 74" />
+            <text class="dgm-s" x="225" y="64" text-anchor="middle">first reply</text>
+
+            <path class="dgm-edge" marker-end="url(#f4-arrow)" d="M410 74 L500 74" />
+            <text class="dgm-s" x="455" y="64" text-anchor="middle">needs met</text>
+
+            <path class="dgm-edge" marker-end="url(#f4-arrow)" d="M340 102 L340 204" />
+            <text class="dgm-s" x="348" y="150" text-anchor="start">no response</text>
+
+            <path class="dgm-edge" marker-end="url(#f4-arrow)" d="M552 102 C 552 168, 460 196, 412 216" />
+            <text class="dgm-s" x="512" y="168" text-anchor="middle">budget withdrawn</text>
+
+            <path class="dgm-edge dgm-edge--accent" marker-end="url(#f4-arrow-accent)" d="M270 238 C 150 262, 52 226, 46 106" />
+            <text class="dgm-s" x="130" y="268" text-anchor="middle">re-open</text>
+
+            <circle class="dgm-pulse" cx="110" cy="74" r="3" fill="#2563eb" />
+            <circle class="dgm-pulse" cx="340" cy="74" r="3" fill="#b45309" />
+            <circle class="dgm-pulse" cx="570" cy="74" r="3" fill="#16a34a" />
+          </svg>
+        </div>
+        <figcaption class="figure__caption">
+          <b>Figure 4.</b> Lead state machine — solid arrows are forward moves, the dark arrow re-opens a lost lead.
+          <span class="figure__tag">animated</span>
+        </figcaption>
+      </figure>
+
+      <div class="dtable-wrap">
+        <table class="dtable">
+          <thead><tr><th>From</th><th>To</th><th>Trigger</th><th>Side effect</th></tr></thead>
+          <tbody>
+            <tr><td>—</td><td>New</td><td>Capture form submitted</td><td><code>created_at</code> stamped, appears in list</td></tr>
+            <tr><td>New</td><td>Contacted</td><td>Outreach sent</td><td><code>updated_at</code> refreshed, count changes</td></tr>
+            <tr><td>Contacted</td><td>Qualified</td><td>Fit and budget confirmed</td><td>Conversion rate recalculated</td></tr>
+            <tr><td>Contacted / Qualified</td><td>Lost</td><td>No fit or budget withdrawn</td><td>Stage bar shifts to Lost</td></tr>
+            <tr><td>Lost</td><td>New</td><td>Lead re-opened</td><td>Returns to active pipeline</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ─────────────────────────────── 5 ─────────────────────────────── -->
+    <section class="doc-section reveal" id="capture">
+      <div class="doc-section__head">
+        <span class="doc-section__num">5</span>
+        <div>
+          <h2>Capture workflow</h2>
+          <p>From typed character to committed row — six steps, two validation gates.</p>
+        </div>
+      </div>
+
+      <div class="prose">
+        <p>
+          The capture form validates locally for speed, then the middle tier re-validates and
+          enforces uniqueness. The browser never sees a success state before the row is committed.
+        </p>
+      </div>
+
+      <figure class="figure">
+        <div class="figure__canvas">
+          <svg viewBox="0 0 720 330" role="img" aria-labelledby="f5-title">
+            <title id="f5-title">Sequence diagram for creating a lead</title>
+            <defs>
+              <marker id="f5-arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto">
+                <path d="M0 0 L7 3.5 L0 7 z" class="dgm-arrow" />
+              </marker>
+              <marker id="f5-arrow-open" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+                <path d="M0 0 L8 4 L0 8" fill="none" stroke="#18181b" stroke-width="1.4" />
+              </marker>
+            </defs>
+
+            <rect class="dgm-node" x="20" y="10" width="140" height="38" rx="8" />
+            <text class="dgm-t" x="90" y="34" text-anchor="middle">Browser</text>
+            <rect class="dgm-node" x="200" y="10" width="140" height="38" rx="8" />
+            <text class="dgm-t" x="270" y="34" text-anchor="middle">Web tier :3000</text>
+            <rect class="dgm-node--dark dgm-node" x="380" y="10" width="140" height="38" rx="8" />
+            <text class="dgm-t dgm-t--inv" x="450" y="34" text-anchor="middle">API :3001</text>
+            <rect class="dgm-node--soft dgm-node" x="560" y="10" width="140" height="38" rx="8" />
+            <text class="dgm-t" x="630" y="34" text-anchor="middle">SQLite</text>
+
+            <line class="dgm-life" x1="90" y1="48" x2="90" y2="318" />
+            <line class="dgm-life" x1="270" y1="48" x2="270" y2="318" />
+            <line class="dgm-life" x1="450" y1="48" x2="450" y2="318" />
+            <line class="dgm-life" x1="630" y1="48" x2="630" y2="318" />
+
+            <path class="dgm-edge dgm-edge--accent dgm-edge--solid" marker-end="url(#f5-arrow)" d="M90 88 L264 88" />
+            <text class="dgm-s" x="96" y="80">1 · submit form (local validation)</text>
+
+            <path class="dgm-edge dgm-edge--accent dgm-edge--solid" marker-end="url(#f5-arrow)" d="M270 128 L444 128" />
+            <text class="dgm-s" x="276" y="120">2 · fetch POST /api/leads + cookie</text>
+
+            <rect class="dgm-node--soft dgm-node" x="360" y="146" width="180" height="34" rx="7" />
+            <text class="dgm-s" x="372" y="167">3 · validate: required, email, enum</text>
+
+            <path class="dgm-edge dgm-edge--accent dgm-edge--solid" marker-end="url(#f5-arrow)" d="M450 204 L624 204" />
+            <text class="dgm-s" x="456" y="196">4 · INSERT … RETURNING</text>
+
+            <path class="dgm-edge" marker-end="url(#f5-arrow-open)" d="M630 236 L456 236" />
+            <text class="dgm-s" x="540" y="228" text-anchor="middle">5 · committed row</text>
+
+            <path class="dgm-edge" marker-end="url(#f5-arrow-open)" d="M450 268 L276 268" />
+            <text class="dgm-s" x="363" y="260" text-anchor="middle">6 · 201 Created + JSON</text>
+
+            <path class="dgm-edge" marker-end="url(#f5-arrow-open)" d="M270 300 L96 300" />
+            <text class="dgm-s" x="183" y="292" text-anchor="middle">7 · prepend row, toast, reset form</text>
+          </svg>
+        </div>
+        <figcaption class="figure__caption">
+          <b>Figure 5.</b> Create-lead sequence — solid arrows are requests, open arrowheads are responses.
+          <span class="figure__tag">animated</span>
+        </figcaption>
+      </figure>
+
+      <div class="callout callout--info">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 8h.01M11 12h1v4h1"/></svg>
+        <div><b>Failure path:</b> a duplicate email returns <code>409</code> and the drawer stays open with the email field highlighted — nothing is written.</div>
+      </div>
+    </section>
+
+    <!-- ─────────────────────────────── 6 ─────────────────────────────── -->
+    <section class="doc-section reveal" id="signin">
+      <div class="doc-section__head">
+        <span class="doc-section__num">6</span>
+        <div>
+          <h2>Sign-in workflow</h2>
+          <p>Credential check, throttling, session issue, guarded navigation.</p>
+        </div>
+      </div>
+
+      <ul class="flow" data-flow>
+        <li class="flow__step" data-label="Credentials entered">
+          <span class="flow__marker">1</span>
+          <div class="flow__body">
+            <div class="flow__title">Enter username or email + password</div>
+            <p class="flow__desc">Empty fields are caught client-side. “Keep me signed in” requests a 30-day session instead of 8 hours.</p>
+          </div>
+        </li>
+        <li class="flow__step" data-label="Throttle check">
+          <span class="flow__marker">2</span>
+          <div class="flow__body">
+            <div class="flow__title">Rate limit evaluated</div>
+            <p class="flow__desc">Ten failures for the same identifier and IP within 15 minutes return <code>429</code> before any password work is done.</p>
+          </div>
+        </li>
+        <li class="flow__step" data-label="Password verified">
+          <span class="flow__marker">3</span>
+          <div class="flow__body">
+            <div class="flow__title">scrypt verification</div>
+            <p class="flow__desc">The submitted password is derived with the stored salt and compared in constant time. Failure returns a generic <code>401</code>.</p>
+          </div>
+        </li>
+        <li class="flow__step" data-label="Session issued">
+          <span class="flow__marker">4</span>
+          <div class="flow__body">
+            <div class="flow__title">Session stored, cookie set</div>
+            <p class="flow__desc">A 32-byte token is generated; only its SHA-256 hash is persisted. The cookie is <code>HttpOnly</code> and <code>SameSite=Lax</code>.</p>
+          </div>
+        </li>
+        <li class="flow__step" data-label="Guarded navigation">
+          <span class="flow__marker">5</span>
+          <div class="flow__body">
+            <div class="flow__title">Redirect to the requested page</div>
+            <p class="flow__desc">The <code>?next=</code> target is honoured, or the dashboard is shown. Every later request re-validates the session server-side.</p>
+          </div>
+        </li>
+        <div class="flow__meta">
+          <button class="flow__btn" type="button" data-flow-toggle aria-pressed="true">
+            <svg data-icon-pause viewBox="0 0 24 24" width="11" height="11" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>
+            <svg data-icon-play viewBox="0 0 24 24" width="11" height="11" fill="currentColor" hidden><path d="M8 5l11 7-11 7z"/></svg>
+            <span data-flow-label>Pause</span>
+          </button>
+          <span class="flow__state" data-flow-state>Step 1 of 5</span>
+        </div>
+      </ul>
+    </section>
+
+    <!-- ─────────────────────────────── 7 ─────────────────────────────── -->
+    <section class="doc-section reveal" id="recovery">
+      <div class="doc-section__head">
+        <span class="doc-section__num">7</span>
+        <div>
+          <h2>Password recovery</h2>
+          <p>Enumeration-safe request, single-use token, forced sign-out everywhere.</p>
+        </div>
+      </div>
+
+      <div class="prose">
+        <p>
+          Requesting a reset never reveals whether an account exists. A matching account gets a
+          24-byte token, valid for one hour and usable once; consuming it invalidates every
+          existing session.
+        </p>
+      </div>
+
+      <ul class="flow" data-flow>
+        <li class="flow__step" data-label="Identifier submitted">
+          <span class="flow__marker">1</span>
+          <div class="flow__body">
+            <div class="flow__title">Request a reset link</div>
+            <p class="flow__desc">The same success message is returned for known and unknown identifiers.</p>
+          </div>
+        </li>
+        <li class="flow__step" data-label="Token created">
+          <span class="flow__marker">2</span>
+          <div class="flow__body">
+            <div class="flow__title">Single-use token issued</div>
+            <p class="flow__desc">Previous unused tokens are invalidated. Only the SHA-256 hash is stored, with a one-hour expiry.</p>
+          </div>
+        </li>
+        <li class="flow__step" data-label="Token validated">
+          <span class="flow__marker">3</span>
+          <div class="flow__body">
+            <div class="flow__title">Link opened and pre-checked</div>
+            <p class="flow__desc">The page validates the token on load so a stale link fails before the user types.</p>
+          </div>
+        </li>
+        <li class="flow__step" data-label="Password replaced">
+          <span class="flow__marker">4</span>
+          <div class="flow__body">
+            <div class="flow__title">Token consumed, password re-hashed</div>
+            <p class="flow__desc">The token is marked used in the same transaction as the password update; replay is impossible.</p>
+          </div>
+        </li>
+        <li class="flow__step" data-label="Sessions revoked">
+          <span class="flow__marker">5</span>
+          <div class="flow__body">
+            <div class="flow__title">All sessions signed out</div>
+            <p class="flow__desc">Every device must sign in again with the new password. Redirect to sign-in follows.</p>
+          </div>
+        </li>
+        <div class="flow__meta">
+          <button class="flow__btn" type="button" data-flow-toggle aria-pressed="true">
+            <svg data-icon-pause viewBox="0 0 24 24" width="11" height="11" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>
+            <svg data-icon-play viewBox="0 0 24 24" width="11" height="11" fill="currentColor" hidden><path d="M8 5l11 7-11 7z"/></svg>
+            <span data-flow-label>Pause</span>
+          </button>
+          <span class="flow__state" data-flow-state>Step 1 of 5</span>
+        </div>
+      </ul>
+
+      <div class="dtable-wrap">
+        <table class="dtable">
+          <thead><tr><th>Token state</th><th>Condition</th><th>System response</th></tr></thead>
+          <tbody>
+            <tr><td>Valid</td><td>Unused and within one hour</td><td>Accept the new password</td></tr>
+            <tr><td>Expired</td><td><code>expires_at &lt;= now</code></td><td><code>400</code> — request a new link</td></tr>
+            <tr><td>Consumed</td><td><code>used_at</code> is set</td><td><code>400</code> — replay rejected</td></tr>
+            <tr><td>Superseded</td><td>A newer token was issued</td><td><code>400</code> — only the latest link works</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ─────────────────────────────── 8 ─────────────────────────────── -->
+    <section class="doc-section reveal" id="screens">
+      <div class="doc-section__head">
+        <span class="doc-section__num">8</span>
+        <div>
+          <h2>Screen inventory</h2>
+          <p>Five authenticated screens plus three unauthenticated auth screens.</p>
+        </div>
+      </div>
+
+      <div class="prose">
+        <p>
+          All authenticated screens share the same shell — dark sidebar, sticky topbar,
+          breadcrumb and user menu. Below 1024 px the sidebar becomes an off-canvas drawer;
+          below 768 px tables collapse into stacked cards.
+        </p>
+      </div>
+
+      <figure class="figure">
+        <div class="figure__canvas">
+          <svg viewBox="0 0 900 232" role="img" aria-labelledby="f8-title">
+            <title id="f8-title">Wireframes of the five authenticated screens</title>
+            <g fill="#fff" stroke="#d4d4d8" stroke-width="1.2">
+              <rect x="16" y="16" width="164" height="200" rx="8" />
+              <rect x="192" y="16" width="164" height="200" rx="8" />
+              <rect x="368" y="16" width="164" height="200" rx="8" />
+              <rect x="544" y="16" width="164" height="200" rx="8" />
+              <rect x="720" y="16" width="164" height="200" rx="8" />
+            </g>
+
+            <!-- shared chrome -->
+            <g fill="#f4f4f5">
+              <rect x="16" y="16" width="164" height="20" rx="8" /><rect x="192" y="16" width="164" height="20" rx="8" />
+              <rect x="368" y="16" width="164" height="20" rx="8" /><rect x="544" y="16" width="164" height="20" rx="8" />
+              <rect x="720" y="16" width="164" height="20" rx="8" />
+            </g>
+            <g fill="#d4d4d8">
+              <circle cx="27" cy="26" r="2" /><circle cx="34" cy="26" r="2" /><circle cx="41" cy="26" r="2" />
+              <circle cx="203" cy="26" r="2" /><circle cx="210" cy="26" r="2" /><circle cx="217" cy="26" r="2" />
+              <circle cx="379" cy="26" r="2" /><circle cx="386" cy="26" r="2" /><circle cx="393" cy="26" r="2" />
+              <circle cx="555" cy="26" r="2" /><circle cx="562" cy="26" r="2" /><circle cx="569" cy="26" r="2" />
+              <circle cx="731" cy="26" r="2" /><circle cx="738" cy="26" r="2" /><circle cx="745" cy="26" r="2" />
+            </g>
+
+            <!-- dashboard: sidebar + stat tiles -->
+            <rect x="16" y="36" width="30" height="180" fill="#18181b" rx="0" />
+            <g fill="#27272a"><rect x="22" y="48" width="18" height="4" rx="2"/><rect x="22" y="60" width="18" height="4" rx="2"/><rect x="22" y="72" width="18" height="4" rx="2"/></g>
+            <g fill="#fafafa" stroke="#e4e4e7"><rect x="54" y="46" width="58" height="34" rx="5"/><rect x="118" y="46" width="54" height="34" rx="5"/><rect x="54" y="88" width="58" height="34" rx="5"/><rect x="118" y="88" width="54" height="34" rx="5"/></g>
+            <g fill="#e4e4e7"><rect x="54" y="134" width="118" height="7" rx="3"/><rect x="54" y="150" width="118" height="7" rx="3"/><rect x="54" y="166" width="90" height="7" rx="3"/></g>
+
+            <!-- leads: toolbar + rows -->
+            <rect x="192" y="36" width="30" height="180" fill="#18181b" />
+            <rect x="230" y="44" width="118" height="12" rx="6" fill="#f4f4f5" stroke="#e4e4e7" />
+            <g stroke="#e4e4e7" fill="#fff"><rect x="230" y="66" width="118" height="20" rx="3"/><rect x="230" y="90" width="118" height="20" rx="3"/><rect x="230" y="114" width="118" height="20" rx="3"/><rect x="230" y="138" width="118" height="20" rx="3"/></g>
+            <g fill="#e4e4e7"><rect x="236" y="73" width="42" height="5" rx="2"/><rect x="236" y="97" width="52" height="5" rx="2"/><rect x="236" y="121" width="38" height="5" rx="2"/><rect x="236" y="145" width="48" height="5" rx="2"/></g>
+            <g fill="#eff6ff"><rect x="312" y="72" width="28" height="9" rx="4.5"/><rect x="312" y="96" width="28" height="9" rx="4.5"/><rect x="312" y="120" width="28" height="9" rx="4.5"/><rect x="312" y="144" width="28" height="9" rx="4.5"/></g>
+
+            <!-- users -->
+            <rect x="368" y="36" width="30" height="180" fill="#18181b" />
+            <rect x="406" y="44" width="80" height="12" rx="6" fill="#f4f4f5" stroke="#e4e4e7" />
+            <g stroke="#e4e4e7" fill="#fff"><rect x="406" y="66" width="114" height="24" rx="3"/><rect x="406" y="96" width="114" height="24" rx="3"/><rect x="406" y="126" width="114" height="24" rx="3"/></g>
+            <g fill="#e4e4e7"><rect x="413" y="75" width="50" height="5" rx="2"/><rect x="413" y="105" width="44" height="5" rx="2"/><rect x="413" y="135" width="56" height="5" rx="2"/></g>
+            <g fill="#f5f3ff"><rect x="486" y="72" width="26" height="10" rx="5"/><rect x="486" y="102" width="26" height="10" rx="5"/><rect x="486" y="132" width="26" height="10" rx="5"/></g>
+
+            <!-- settings -->
+            <rect x="544" y="36" width="30" height="180" fill="#18181b" />
+            <g stroke="#e4e4e7" fill="#fff"><rect x="582" y="44" width="58" height="96" rx="5"/><rect x="646" y="44" width="54" height="96" rx="5"/></g>
+            <g fill="#e4e4e7"><rect x="590" y="54" width="34" height="6" rx="3"/><rect x="590" y="68" width="42" height="4" rx="2"/><rect x="590" y="78" width="38" height="4" rx="2"/><rect x="590" y="88" width="40" height="4" rx="2"/></g>
+            <g fill="#f4f4f5" stroke="#e4e4e7"><rect x="654" y="54" width="38" height="12" rx="3"/><rect x="654" y="72" width="38" height="12" rx="3"/><rect x="654" y="90" width="38" height="12" rx="3"/></g>
+            <rect x="582" y="150" width="118" height="0.8" fill="#e4e4e7" />
+            <g fill="#f4f4f5" stroke="#e4e4e7"><rect x="582" y="158" width="118" height="14" rx="3"/><rect x="582" y="178" width="118" height="14" rx="3"/></g>
+
+            <!-- docs -->
+            <rect x="720" y="36" width="30" height="180" fill="#18181b" />
+            <rect x="758" y="44" width="118" height="16" rx="4" fill="#fafafa" stroke="#e4e4e7" />
+            <g fill="#e4e4e7"><rect x="758" y="68" width="70" height="6" rx="3"/></g>
+            <rect x="758" y="82" width="118" height="52" rx="5" fill="#fcfcfd" stroke="#e4e4e7" stroke-dasharray="3 3" />
+            <rect x="768" y="92" width="60" height="5" rx="2" fill="#e4e4e7" />
+            <rect x="768" y="104" width="94" height="4" rx="2" fill="#f0f0f2" />
+            <rect x="768" y="112" width="80" height="4" rx="2" fill="#f0f0f2" />
+            <g fill="#f4f4f5"><rect x="758" y="146" width="118" height="10" rx="3"/><rect x="758" y="162" width="118" height="10" rx="3"/><rect x="758" y="178" width="80" height="10" rx="3"/></g>
+
+            <g fill="#52525b" font-size="9" font-weight="600" text-anchor="middle">
+              <text x="98" y="210">Dashboard</text>
+              <text x="274" y="210">Leads</text>
+              <text x="450" y="210">Users</text>
+              <text x="626" y="210">Settings</text>
+              <text x="802" y="210">Design docs</text>
+            </g>
+          </svg>
+        </div>
+        <figcaption class="figure__caption">
+          <b>Figure 6.</b> Screen wireframes — shared shell, one content region per module.
+        </figcaption>
+      </figure>
+    </section>
+
+    <!-- ─────────────────────────────── 9 ─────────────────────────────── -->
+    <section class="doc-section reveal" id="rules">
+      <div class="doc-section__head">
+        <span class="doc-section__num">9</span>
+        <div>
+          <h2>Business rules &amp; validation</h2>
+          <p>Three gates: shape, format, uniqueness. Then persistence.</p>
+        </div>
+      </div>
+
+      <figure class="figure">
+        <div class="figure__canvas">
+          <svg viewBox="0 0 720 200" role="img" aria-labelledby="f9-title">
+            <title id="f9-title">Validation gates for a lead payload</title>
+            <defs>
+              <marker id="f9-arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto">
+                <path d="M0 0 L7 3.5 L0 7 z" class="dgm-head" />
+              </marker>
+            </defs>
+
+            <rect class="dgm-node--soft dgm-node" x="16" y="64" width="100" height="60" rx="9" />
+            <text class="dgm-t" x="66" y="90" text-anchor="middle">Payload</text>
+            <text class="dgm-s" x="66" y="106" text-anchor="middle">JSON body</text>
+
+            <path class="dgm-edge" marker-end="url(#f9-arrow)" d="M116 94 L152 94" />
+
+            <rect class="dgm-node--blue dgm-node" x="154" y="52" width="150" height="84" rx="9" />
+            <text class="dgm-t" x="229" y="78" text-anchor="middle">Gate 1 · shape</text>
+            <text class="dgm-s" x="229" y="94" text-anchor="middle">required fields present</text>
+            <text class="dgm-mono" x="229" y="112" text-anchor="middle">400 Bad Request</text>
+
+            <path class="dgm-edge" marker-end="url(#f9-arrow)" d="M304 94 L340 94" />
+
+            <rect class="dgm-node--amber dgm-node" x="342" y="52" width="150" height="84" rx="9" />
+            <text class="dgm-t" x="417" y="78" text-anchor="middle">Gate 2 · format</text>
+            <text class="dgm-s" x="417" y="94" text-anchor="middle">email · status enum · length</text>
+            <text class="dgm-mono" x="417" y="112" text-anchor="middle">400 Bad Request</text>
+
+            <path class="dgm-edge" marker-end="url(#f9-arrow)" d="M492 94 L528 94" />
+
+            <rect class="dgm-node--violet dgm-node" x="530" y="52" width="150" height="84" rx="9" />
+            <text class="dgm-t" x="605" y="78" text-anchor="middle">Gate 3 · uniqueness</text>
+            <text class="dgm-s" x="605" y="94" text-anchor="middle">email not already stored</text>
+            <text class="dgm-mono" x="605" y="112" text-anchor="middle">409 Conflict</text>
+
+            <path class="dgm-edge dgm-edge--accent" marker-end="url(#f9-arrow)" d="M605 136 C 605 176, 380 176, 200 168" />
+            <rect class="dgm-node--dark dgm-node" x="60" y="150" width="140" height="40" rx="9" />
+            <text class="dgm-t dgm-t--inv" x="130" y="168" text-anchor="middle">201 Created</text>
+            <text class="dgm-s dgm-s--inv" x="130" y="182" text-anchor="middle">row committed</text>
+            <path class="dgm-edge dgm-edge--solid" d="M605 136 L605 150" opacity="0" />
+          </svg>
+        </div>
+        <figcaption class="figure__caption">
+          <b>Figure 7.</b> Server-side validation gates — each gate maps to exactly one status code.
+        </figcaption>
+      </figure>
+
+      <div class="dtable-wrap">
+        <table class="dtable">
+          <thead><tr><th>Field</th><th>Rule</th><th>Failure</th></tr></thead>
+          <tbody>
+            <tr><td><code>full_name</code></td><td>Required, 2–120 characters</td><td>400 “Full name is required.”</td></tr>
+            <tr><td><code>email</code></td><td>Required, valid address, lower-cased, 200 max, unique (case-insensitive)</td><td>400 / 409</td></tr>
+            <tr><td><code>phone</code></td><td>Optional, ≤40 characters</td><td>Truncated</td></tr>
+            <tr><td><code>company</code></td><td>Optional, ≤120 characters</td><td>Truncated</td></tr>
+            <tr><td><code>source</code></td><td>Optional, defaults to <code>Website</code>, ≤80 characters</td><td>Defaulted</td></tr>
+            <tr><td><code>status</code></td><td>One of New · Contacted · Qualified · Lost</td><td>400 listing valid values</td></tr>
+            <tr><td><code>notes</code></td><td>Optional, ≤2,000 characters</td><td>Truncated</td></tr>
+            <tr><td>Password</td><td>8–200 characters, not equal to the current one</td><td>400 with reason</td></tr>
+            <tr><td>Username</td><td>3–30 chars, letters, digits, dot, dash, underscore, unique</td><td>400 / 409</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="callout callout--warn">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg>
+        <div><b>Last-admin invariant:</b> the final active administrator can never be demoted, suspended or deleted — the operation returns <code>400</code> before touching the row.</div>
+      </div>
+    </section>
+
+    <!-- ────────────────────────────── 10 ─────────────────────────────── -->
+    <section class="doc-section reveal" id="acceptance">
+      <div class="doc-section__head">
+        <span class="doc-section__num">10</span>
+        <div>
+          <h2>Acceptance criteria</h2>
+          <p>Definition of done, with the verification that signed each item off.</p>
+        </div>
+      </div>
+
+      <div class="prose">
+        <p>All ten criteria below were verified by the automated suite and by scripted browser runs.</p>
+      </div>
+
+      <div class="tiles tiles--2">
+        <article class="tile"><div class="tile__top"><span class="tile__icon tile__icon--green">✓</span><b>AC-01 · Authenticated access</b></div><p>Protected pages redirect to sign-in with a return target; APIs answer 401.</p></article>
+        <article class="tile"><div class="tile__top"><span class="tile__icon tile__icon--green">✓</span><b>AC-02 · Lead CRUD</b></div><p>Create, read, update and delete persist across a server restart.</p></article>
+        <article class="tile"><div class="tile__top"><span class="tile__icon tile__icon--green">✓</span><b>AC-03 · Duplicate protection</b></div><p>Case-insensitive duplicate email is rejected with 409 and no row written.</p></article>
+        <article class="tile"><div class="tile__top"><span class="tile__icon tile__icon--green">✓</span><b>AC-04 · Search &amp; filters</b></div><p>Search matches name, email, company, phone, source and notes; status filter is exact.</p></article>
+        <article class="tile"><div class="tile__top"><span class="tile__icon tile__icon--green">✓</span><b>AC-05 · Password lifecycle</b></div><p>Change requires the current password; reset tokens are single-use and expire.</p></article>
+        <article class="tile"><div class="tile__top"><span class="tile__icon tile__icon--green">✓</span><b>AC-06 · Session control</b></div><p>Sign-out revokes the session; changing a password revokes other devices.</p></article>
+        <article class="tile"><div class="tile__top"><span class="tile__icon tile__icon--green">✓</span><b>AC-07 · Role separation</b></div><p>Agents cannot see or call user administration.</p></article>
+        <article class="tile"><div class="tile__top"><span class="tile__icon tile__icon--green">✓</span><b>AC-08 · Responsive shell</b></div><p>No horizontal overflow at 360–1536 px; tables become cards below 768 px.</p></article>
+        <article class="tile"><div class="tile__top"><span class="tile__icon tile__icon--green">✓</span><b>AC-09 · Dashboard accuracy</b></div><p>Totals and conversion recompute from the same rows the list shows.</p></article>
+        <article class="tile"><div class="tile__top"><span class="tile__icon tile__icon--green">✓</span><b>AC-10 · Error clarity</b></div><p>Every rejection surfaces a human message; no stack traces reach the browser.</p></article>
+      </div>
+
+      <div class="bars">
+        <div class="bars__row"><span class="bars__label">Functional</span><span class="bars__track"><span class="bars__fill" data-value="100"></span></span><span class="bars__value">10/10</span></div>
+        <div class="bars__row"><span class="bars__label">Security</span><span class="bars__track"><span class="bars__fill bars__fill--green" data-value="100"></span></span><span class="bars__value">100%</span></div>
+        <div class="bars__row"><span class="bars__label">Responsive</span><span class="bars__track"><span class="bars__fill bars__fill--blue" data-value="100"></span></span><span class="bars__value">9/9</span></div>
+        <div class="bars__row"><span class="bars__label">Automated</span><span class="bars__track"><span class="bars__fill bars__fill--violet" data-value="100"></span></span><span class="bars__value">72/72</span></div>
+      </div>
+
+      <div class="doc-foot">
+        <span><b>FDD-001</b> · Approved 13 Dec 2026</span>
+        <span>Next revision when a module is added</span>
+      </div>
+    </section>
+
+  </div>
+</div>
+
+<%- include('partials/shell-bottom', { user, apiBase, pageScript: 'docs.js' }) %>

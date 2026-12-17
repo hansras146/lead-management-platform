@@ -1,0 +1,106 @@
+<%- include('partials/shell-top', { title: 'Users', active: 'users', user }) %>
+
+<div class="page-head">
+  <div>
+    <h1>Users</h1>
+    <p>Manage who can sign in and what they can access.</p>
+  </div>
+  <div class="page-head__actions">
+    <button class="btn btn--primary" type="button" id="new-user-btn">
+      <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+      Add user
+    </button>
+  </div>
+</div>
+
+<section class="card">
+  <div class="card__head">
+    <div>
+      <div class="card__title">Team accounts</div>
+      <div class="card__sub">Administrators manage users; agents manage leads.</div>
+    </div>
+    <span class="badge badge--plain" id="user-count">—</span>
+  </div>
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr>
+          <th scope="col">User</th>
+          <th scope="col">Role</th>
+          <th scope="col">Status</th>
+          <th scope="col">Last sign-in</th>
+          <th scope="col" style="text-align:right;">Actions</th>
+        </tr>
+      </thead>
+      <tbody id="user-rows">
+        <tr><td colspan="5"><div class="table-empty">Loading users…</div></td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<div class="scrim" id="user-scrim" hidden></div>
+<aside class="drawer" id="user-drawer" role="dialog" aria-modal="true" aria-labelledby="user-drawer-title" aria-hidden="true">
+  <div class="drawer__head">
+    <div>
+      <h2 id="user-drawer-title">Add user</h2>
+      <p id="user-drawer-sub">Create an account with access to LeadFlow</p>
+    </div>
+    <button class="icon-btn" type="button" data-close-user aria-label="Close panel">
+      <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+    </button>
+  </div>
+
+  <form id="user-form" class="drawer__body" novalidate autocomplete="off">
+    <input type="hidden" id="user-id" value="" />
+
+    <div class="field">
+      <label class="field__label" for="u_full_name">Full name <span class="req">*</span></label>
+      <input class="input" id="u_full_name" placeholder="Jane Doe" maxlength="120" required />
+    </div>
+
+    <div class="field">
+      <label class="field__label" for="u_username">Username <span class="req">*</span></label>
+      <input class="input" id="u_username" placeholder="jane.doe" maxlength="30" required />
+      <p class="field__hint">3–30 characters: letters, numbers, dot, dash, underscore.</p>
+    </div>
+
+    <div class="field">
+      <label class="field__label" for="u_email">Email <span class="req">*</span></label>
+      <input class="input" id="u_email" type="email" placeholder="jane@company.com" maxlength="200" required />
+    </div>
+
+    <div class="field">
+      <label class="field__label" for="u_role">Role</label>
+      <select class="select" id="u_role">
+        <option value="agent">Agent</option>
+        <option value="admin">Administrator</option>
+      </select>
+    </div>
+
+    <div class="field">
+      <label class="field__label" for="u_status">Status</label>
+      <select class="select" id="u_status">
+        <option value="active">Active</option>
+        <option value="suspended">Suspended</option>
+      </select>
+    </div>
+
+    <div class="field">
+      <label class="field__label" for="u_password">
+        Password <span class="req" id="u_password_req">*</span>
+      </label>
+      <input class="input" id="u_password" type="password" placeholder="At least 8 characters" autocomplete="new-password" />
+      <p class="field__hint" id="u_password_hint">Set the initial password for this account.</p>
+    </div>
+  </form>
+
+  <div class="drawer__foot">
+    <button class="btn btn--secondary" type="button" data-close-user>Cancel</button>
+    <button class="btn btn--primary" type="submit" form="user-form" id="user-submit">
+      <span id="user-submit-label">Create user</span>
+    </button>
+  </div>
+</aside>
+
+<%- include('partials/shell-bottom', { user, apiBase, pageScript: 'users.js' }) %>

@@ -1,0 +1,948 @@
+<%- include('partials/shell-top', { title: 'Technical design', active: 'tdd', user, pageStyles: 'docs.css' }) %>
+
+<div class="doc">
+  <aside class="doc__toc" aria-label="On this page">
+    <div class="doc__toc-title">Contents</div>
+    <nav class="doc__toc-nav">
+      <a class="doc__toc-link" href="#purpose">1 · Purpose &amp; traceability</a>
+      <a class="doc__toc-link" href="#architecture">2 · System architecture</a>
+      <a class="doc__toc-link" href="#stack">3 · Technology stack</a>
+      <a class="doc__toc-link" href="#request">4 · Request lifecycle</a>
+      <a class="doc__toc-link" href="#data">5 · Data model</a>
+      <a class="doc__toc-link" href="#api">6 · API contract &amp; errors</a>
+      <a class="doc__toc-link" href="#security">7 · Security design</a>
+      <a class="doc__toc-link" href="#frontend">8 · Frontend architecture</a>
+      <a class="doc__toc-link" href="#ops">9 · Configuration &amp; deployment</a>
+      <a class="doc__toc-link" href="#testing">10 · Testing &amp; quality</a>
+      <a class="doc__toc-link" href="#risks">11 · Risks &amp; decisions</a>
+    </nav>
+    <div class="doc__toc-meta">
+      <b>Document TDD-001</b>
+      Version 2.0 · 13 Dec 2026<br />
+      Owner: Engineering · Status: Approved
+    </div>
+  </aside>
+
+  <div class="doc-body">
+
+    <header class="doc-hero reveal">
+      <span class="doc-hero__eyebrow"><span class="doc-hero__dot"></span> Technical detail design</span>
+      <h1>How LeadFlow CRM is built, wired and operated</h1>
+      <p class="doc-hero__lede">
+        The implementation-level counterpart to FDD-001: process topology, request flow,
+        schema and indexes, API contracts, the authentication model, frontend module map,
+        runtime configuration, the test strategy and the risks engineering accepted.
+      </p>
+      <div class="doc-meta">
+        <span class="doc-meta__chip"><b>Runtime</b> Node.js 26 · Express 4</span>
+        <span class="doc-meta__chip"><b>Data</b> SQLite · WAL</span>
+        <span class="doc-meta__chip"><b>Auth</b> scrypt + hashed sessions</span>
+        <span class="doc-meta__chip"><b>Companion</b> <a href="/fdd">FDD-001</a></span>
+      </div>
+      <div class="doc-actions">
+        <a class="btn btn--secondary" href="/fdd">Read the functional design</a>
+        <button class="btn btn--ghost" type="button" data-print>
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+          Print / save PDF
+        </button>
+      </div>
+    </header>
+
+    <!-- ─────────────────────────────── 1 ─────────────────────────────── -->
+    <section class="doc-section reveal" id="purpose">
+      <div class="doc-section__head">
+        <span class="doc-section__num">1</span>
+        <div>
+          <h2>Purpose &amp; traceability</h2>
+          <p>Every functional rule in FDD-001 has exactly one technical home.</p>
+        </div>
+      </div>
+
+      <div class="prose">
+        <p>
+          This document describes <em>how</em> the behaviour specified in FDD-001 is implemented.
+          It is written for engineers maintaining, extending or auditing the system, and it is
+          deliberately explicit about boundaries: which process owns which responsibility, where
+          state lives, and what fails when a dependency is unavailable.
+        </p>
+      </div>
+
+      <figure class="figure">
+        <div class="figure__canvas">
+          <svg viewBox="0 0 720 180" role="img" aria-labelledby="t1-title">
+            <title id="t1-title">Traceability from requirement to verification</title>
+            <defs>
+              <marker id="t1-arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto">
+                <path d="M0 0 L7 3.5 L0 7 z" class="dgm-head" />
+              </marker>
+            </defs>
+
+            <rect class="dgm-node--soft dgm-node" x="16" y="56" width="150" height="66" rx="10" />
+            <text class="dgm-t" x="91" y="82" text-anchor="middle">FDD-001</text>
+            <text class="dgm-s" x="91" y="98" text-anchor="middle">actor · rule · workflow</text>
+
+            <path class="dgm-edge" marker-end="url(#t1-arrow)" d="M166 89 L206 89" />
+
+            <rect class="dgm-node--blue dgm-node" x="208" y="56" width="150" height="66" rx="10" />
+            <text class="dgm-t" x="283" y="82" text-anchor="middle">This TDD</text>
+            <text class="dgm-s" x="283" y="98" text-anchor="middle">module · contract · schema</text>
+
+            <path class="dgm-edge" marker-end="url(#t1-arrow)" d="M358 89 L398 89" />
+
+            <rect class="dgm-node--dark dgm-node" x="400" y="56" width="150" height="66" rx="10" />
+            <text class="dgm-t dgm-t--inv" x="475" y="82" text-anchor="middle">Source code</text>
+            <text class="dgm-s dgm-s--inv" x="475" y="98" text-anchor="middle">api/ · web/ · scripts/</text>
+
+            <path class="dgm-edge" marker-end="url(#t1-arrow)" d="M550 89 L590 89" />
+
+            <rect class="dgm-node--green dgm-node" x="592" y="56" width="112" height="66" rx="10" />
+            <text class="dgm-t" x="648" y="82" text-anchor="middle">Tests</text>
+            <text class="dgm-s" x="648" y="98" text-anchor="middle">72 checks</text>
+
+            <path class="dgm-edge dgm-edge--solid" d="M283 122 V 150 H 475" opacity=".5" />
+            <text class="dgm-s" x="380" y="166" text-anchor="middle">every contract is exercised before release</text>
+          </svg>
+        </div>
+        <figcaption class="figure__caption">
+          <b>Figure 1.</b> Traceability chain — requirement → design → code → verification.
+          <span class="figure__tag">animated</span>
+        </figcaption>
+      </figure>
+
+      <div class="dtable-wrap">
+        <table class="dtable">
+          <thead><tr><th>FDD concern</th><th>Technical owner</th><th>Verification</th></tr></thead>
+          <tbody>
+            <tr><td>Authentication &amp; sessions</td><td class="mono">api/auth.js · api/server.js</td><td>Auth suite, 26 checks</td></tr>
+            <tr><td>Lead rules</td><td class="mono">parseLead() · leads routes</td><td>CRUD suite, 25 checks</td></tr>
+            <tr><td>User administration</td><td class="mono">parseUser() · /api/users</td><td>Admin suite, 8 checks</td></tr>
+            <tr><td>Analytics</td><td class="mono">/api/stats · dashboard.js</td><td>Stats suite, 2 checks</td></tr>
+            <tr><td>Responsive shell</td><td class="mono">metronic.css · docs.css</td><td>9-width layout audit</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ─────────────────────────────── 2 ─────────────────────────────── -->
+    <section class="doc-section reveal" id="architecture">
+      <div class="doc-section__head">
+        <span class="doc-section__num">2</span>
+        <div>
+          <h2>System architecture</h2>
+          <p>Three processes' worth of responsibility split into two Node services and one file-based database.</p>
+        </div>
+      </div>
+
+      <div class="prose">
+        <p>
+          The tiers are separate npm packages, so a dependency installed in the presentation
+          tier cannot be imported by the middle tier. The only contract between them is HTTP
+          and JSON; the only contract between the middle tier and storage is parameterised SQL.
+        </p>
+      </div>
+
+      <figure class="figure">
+        <div class="figure__canvas">
+          <svg viewBox="0 0 760 300" role="img" aria-labelledby="t2-title">
+            <title id="t2-title">Three-tier deployment architecture</title>
+            <defs>
+              <marker id="t2-arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto">
+                <path d="M0 0 L7 3.5 L0 7 z" class="dgm-head" />
+              </marker>
+            </defs>
+
+            <text class="dgm-lane" x="24" y="24">Tier 1 · presentation</text>
+            <rect class="dgm-node" x="20" y="32" width="210" height="86" rx="11" />
+            <text class="dgm-t" x="36" y="56">web/server.js</text>
+            <text class="dgm-s" x="36" y="73">EJS render · page guards</text>
+            <text class="dgm-mono" x="36" y="90">:3000 · express.static</text>
+            <text class="dgm-mono" x="36" y="104">metronic.css · docs.css</text>
+
+            <text class="dgm-lane" x="300" y="24">Tier 2 · application</text>
+            <rect class="dgm-node--dark dgm-node" x="296" y="32" width="210" height="86" rx="11" />
+            <text class="dgm-t dgm-t--inv" x="312" y="56">api/server.js</text>
+            <text class="dgm-s dgm-s--inv" x="312" y="73">validation · sessions · SQL</text>
+            <text class="dgm-mono dgm-s--inv" x="312" y="90">:3001 · CORS · JSON 32 kb</text>
+            <text class="dgm-mono dgm-s--inv" x="312" y="104">api/auth.js · api/db.js</text>
+
+            <text class="dgm-lane" x="576" y="24">Tier 3 · data</text>
+            <rect class="dgm-node--soft dgm-node" x="572" y="32" width="170" height="86" rx="11" />
+            <text class="dgm-t" x="588" y="56">SQLite</text>
+            <text class="dgm-s" x="588" y="73">leads.db · WAL mode</text>
+            <text class="dgm-mono" x="588" y="90">foreign_keys = ON</text>
+            <text class="dgm-mono" x="588" y="104">4 tables · 5 indexes</text>
+
+            <path class="dgm-edge" marker-end="url(#t2-arrow)" d="M230 75 L290 75" />
+            <text class="dgm-s" x="260" y="66" text-anchor="middle">HTTP</text>
+            <path class="dgm-edge" marker-end="url(#t2-arrow)" d="M506 75 L566 75" />
+            <text class="dgm-s" x="536" y="66" text-anchor="middle">SQL</text>
+
+            <rect class="dgm-node--soft dgm-node" x="20" y="160" width="210" height="56" rx="10" />
+            <text class="dgm-t" x="36" y="182">Browser runtime</text>
+            <text class="dgm-s" x="36" y="199">app.js · page scripts · fetch()</text>
+            <path class="dgm-edge" marker-end="url(#t2-arrow)" d="M125 160 L125 120" />
+            <text class="dgm-s" x="132" y="146">HTML</text>
+
+            <path class="dgm-edge" marker-end="url(#t2-arrow)" d="M230 188 C 340 188, 340 132, 300 122" />
+            <text class="dgm-s" x="286" y="176" text-anchor="middle">JSON + cookie</text>
+
+            <rect class="dgm-node--soft dgm-node" x="296" y="160" width="210" height="56" rx="10" />
+            <text class="dgm-t" x="312" y="182">better-sqlite3</text>
+            <text class="dgm-s" x="312" y="199">synchronous driver · prepared statements</text>
+
+            <rect class="dgm-node" x="572" y="160" width="170" height="56" rx="10" />
+            <text class="dgm-t" x="586" y="182">Fallback driver</text>
+            <text class="dgm-s" x="586" y="199">node:sqlite if native build fails</text>
+
+            <path class="dgm-edge dgm-edge--accent" d="M276 236 H 660" />
+            <circle class="dgm-pulse" cx="300" cy="236" r="3.5" fill="#18181b" />
+            <circle class="dgm-pulse" cx="480" cy="236" r="3.5" fill="#18181b" />
+            <circle class="dgm-pulse" cx="640" cy="236" r="3.5" fill="#18181b" />
+            <text class="dgm-s" x="380" y="258" text-anchor="middle">no database handle ever crosses a tier boundary</text>
+          </svg>
+        </div>
+        <figcaption class="figure__caption">
+          <b>Figure 2.</b> Process topology — two HTTP services, one embedded database, zero shared code.
+          <span class="figure__tag">animated</span>
+        </figcaption>
+      </figure>
+
+      <div class="callout callout--info">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 8h.01M11 12h1v4h1"/></svg>
+        <div><b>Why two servers?</b> The presentation tier holds the session cookie and renders pages; the middle tier owns data integrity. Splitting them makes the API independently testable and keeps template code away from SQL.</div>
+      </div>
+    </section>
+
+    <!-- ─────────────────────────────── 3 ─────────────────────────────── -->
+    <section class="doc-section reveal" id="stack">
+      <div class="doc-section__head">
+        <span class="doc-section__num">3</span>
+        <div>
+          <h2>Technology stack</h2>
+          <p>Deliberately small: Node built-ins first, one native dependency.</p>
+        </div>
+      </div>
+
+      <figure class="figure">
+        <div class="figure__canvas">
+          <svg viewBox="0 0 720 240" role="img" aria-labelledby="t3-title">
+            <title id="t3-title">Stack layers from runtime to storage</title>
+            <rect class="dgm-node--dark dgm-node" x="30" y="16" width="660" height="34" rx="8" />
+            <text class="dgm-t dgm-t--inv" x="46" y="38">Node.js 26 LTS · ES modules · single process per tier</text>
+            <text class="dgm-mono dgm-s--inv" x="674" y="38" text-anchor="end">runtime</text>
+
+            <rect class="dgm-node" x="30" y="58" width="660" height="34" rx="8" />
+            <text class="dgm-t" x="46" y="80">Express 4 · EJS 3 · cors</text>
+            <text class="dgm-mono" x="674" y="80" text-anchor="end">http + views</text>
+
+            <rect class="dgm-node" x="30" y="100" width="660" height="34" rx="8" />
+            <text class="dgm-t" x="46" y="122">Vanilla JS modules · fetch · IntersectionObserver</text>
+            <text class="dgm-mono" x="674" y="122" text-anchor="end">browser</text>
+
+            <rect class="dgm-node--blue dgm-node" x="30" y="142" width="660" height="34" rx="8" />
+            <text class="dgm-t" x="46" y="164">node:crypto — scrypt, randomBytes, timingSafeEqual, SHA-256</text>
+            <text class="dgm-mono" x="674" y="164" text-anchor="end">security</text>
+
+            <rect class="dgm-node--green dgm-node" x="30" y="184" width="660" height="34" rx="8" />
+            <text class="dgm-t" x="46" y="206">better-sqlite3 12 · prepared statements · WAL journal</text>
+            <text class="dgm-mono" x="674" y="206" text-anchor="end">storage</text>
+          </svg>
+        </div>
+        <figcaption class="figure__caption">
+          <b>Figure 3.</b> Stack layers — all cryptography comes from Node itself; only SQLite binds natively.
+        </figcaption>
+      </figure>
+
+      <div class="dtable-wrap">
+        <table class="dtable">
+          <thead><tr><th>Layer</th><th>Choice</th><th>Why</th></tr></thead>
+          <tbody>
+            <tr><td>Runtime</td><td>Node.js 26 LTS</td><td>Built-in <code>crypto</code>, <code>fetch</code>, <code>node:sqlite</code> fallback</td></tr>
+            <tr><td>Web framework</td><td>Express 4</td><td>Small surface, explicit middleware order</td></tr>
+            <tr><td>Templating</td><td>EJS 3</td><td>Server-rendered shell, no client build step</td></tr>
+            <tr><td>Database</td><td>SQLite (WAL)</td><td>Zero-ops, ACID, single file, ideal for this scale</td></tr>
+            <tr><td>Driver</td><td>better-sqlite3 12</td><td>Synchronous API removes callback hazards; native fallback exists</td></tr>
+            <tr><td>Hashing</td><td>scrypt (node:crypto)</td><td>Memory-hard, tunable, no third-party dependency</td></tr>
+            <tr><td>Styling</td><td>Hand-written CSS</td><td>Full control of the Metronic-style tokens</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ─────────────────────────────── 4 ─────────────────────────────── -->
+    <section class="doc-section reveal" id="request">
+      <div class="doc-section__head">
+        <span class="doc-section__num">4</span>
+        <div>
+          <h2>Request lifecycle</h2>
+          <p>From a page load to a rendered row, with the session check in the middle.</p>
+        </div>
+      </div>
+
+      <div class="prose">
+        <p>
+          Page requests are server-rendered; data requests are issued by the browser directly to
+          the middle tier with <code>credentials: 'include'</code>. The presentation tier never
+          proxies data — it only asks the API who the user is when guarding a page.
+        </p>
+      </div>
+
+      <figure class="figure">
+        <div class="figure__canvas">
+          <svg viewBox="0 0 760 350" role="img" aria-labelledby="t4-title">
+            <title id="t4-title">Sequence diagram for loading the leads page</title>
+            <defs>
+              <marker id="t4-arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto">
+                <path d="M0 0 L7 3.5 L0 7 z" class="dgm-arrow" />
+              </marker>
+              <marker id="t4-open" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+                <path d="M0 0 L8 4 L0 8" fill="none" stroke="#18181b" stroke-width="1.4" />
+              </marker>
+            </defs>
+
+            <rect class="dgm-node" x="20" y="10" width="150" height="38" rx="8" />
+            <text class="dgm-t" x="95" y="34" text-anchor="middle">Browser</text>
+            <rect class="dgm-node" x="210" y="10" width="150" height="38" rx="8" />
+            <text class="dgm-t" x="285" y="34" text-anchor="middle">web :3000</text>
+            <rect class="dgm-node--dark dgm-node" x="400" y="10" width="150" height="38" rx="8" />
+            <text class="dgm-t dgm-t--inv" x="475" y="34" text-anchor="middle">api :3001</text>
+            <rect class="dgm-node--soft dgm-node" x="590" y="10" width="150" height="38" rx="8" />
+            <text class="dgm-t" x="665" y="34" text-anchor="middle">SQLite</text>
+
+            <line class="dgm-life" x1="95" y1="48" x2="95" y2="334" />
+            <line class="dgm-life" x1="285" y1="48" x2="285" y2="334" />
+            <line class="dgm-life" x1="475" y1="48" x2="475" y2="334" />
+            <line class="dgm-life" x1="665" y1="48" x2="665" y2="334" />
+
+            <path class="dgm-edge dgm-edge--accent dgm-edge--solid" marker-end="url(#t4-arrow)" d="M95 84 L279 84" />
+            <text class="dgm-s" x="101" y="76">1 · GET /leads + lf_session</text>
+
+            <path class="dgm-edge dgm-edge--accent dgm-edge--solid" marker-end="url(#t4-arrow)" d="M285 118 L469 118" />
+            <text class="dgm-s" x="291" y="110">2 · GET /api/auth/me (forward cookie)</text>
+
+            <path class="dgm-edge dgm-edge--solid" marker-end="url(#t4-arrow)" d="M475 152 L659 152" />
+            <text class="dgm-s" x="481" y="144">3 · session hash lookup</text>
+
+            <path class="dgm-edge" marker-end="url(#t4-open)" d="M665 182 L481 182" />
+            <text class="dgm-s" x="573" y="174" text-anchor="middle">4 · user row</text>
+
+            <path class="dgm-edge" marker-end="url(#t4-open)" d="M475 214 L291 214" />
+            <text class="dgm-s" x="383" y="206" text-anchor="middle">5 · 200 { user }</text>
+
+            <path class="dgm-edge" marker-end="url(#t4-open)" d="M285 246 L101 246" />
+            <text class="dgm-s" x="193" y="238" text-anchor="middle">6 · rendered HTML shell</text>
+
+            <path class="dgm-edge dgm-edge--accent dgm-edge--solid" marker-end="url(#t4-arrow)" d="M95 280 L469 280" />
+            <text class="dgm-s" x="101" y="272">7 · leads.js → GET /api/leads</text>
+
+            <path class="dgm-edge" marker-end="url(#t4-open)" d="M475 312 L101 312" />
+            <text class="dgm-s" x="288" y="304" text-anchor="middle">8 · 200 [ leads ] → rows rendered</text>
+          </svg>
+        </div>
+        <figcaption class="figure__caption">
+          <b>Figure 4.</b> Page-load sequence — the cookie is re-validated server-side on every request.
+          <span class="figure__tag">animated</span>
+        </figcaption>
+      </figure>
+
+      <div class="callout callout--info">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 8h.01M11 12h1v4h1"/></svg>
+        <div><b>Same-site cookies:</b> <code>localhost:3000</code> and <code>:3001</code> share a site, so <code>SameSite=Lax</code> cookies are sent on the cross-port fetch. CORS still restricts the origin and allows credentials.</div>
+      </div>
+    </section>
+
+    <!-- ─────────────────────────────── 5 ─────────────────────────────── -->
+    <section class="doc-section reveal" id="data">
+      <div class="doc-section__head">
+        <span class="doc-section__num">5</span>
+        <div>
+          <h2>Data model</h2>
+          <p>Four tables, two foreign keys, five indexes, one uniqueness invariant per identity.</p>
+        </div>
+      </div>
+
+      <figure class="figure">
+        <div class="figure__canvas">
+          <svg viewBox="0 0 780 400" role="img" aria-labelledby="t5-title">
+            <title id="t5-title">Entity relationship diagram</title>
+
+            <rect class="dgm-node" x="30" y="24" width="250" height="176" rx="10" />
+            <text class="dgm-t" x="46" y="48">users</text>
+            <text class="dgm-s" x="264" y="48" text-anchor="end">accounts</text>
+            <line class="dgm-divider" x1="30" y1="58" x2="280" y2="58" />
+            <g class="dgm-mono">
+              <text x="46" y="76">id</text><text x="140" y="76">INTEGER PK</text>
+              <text x="46" y="92">username</text><text x="140" y="92">TEXT UNIQUE</text>
+              <text x="46" y="108">full_name</text><text x="140" y="108">TEXT</text>
+              <text x="46" y="124">email</text><text x="140" y="124">TEXT UNIQUE</text>
+              <text x="46" y="140">password_hash</text><text x="140" y="140">TEXT scrypt</text>
+              <text x="46" y="156">role</text><text x="140" y="156">admin | agent</text>
+              <text x="46" y="172">status</text><text x="140" y="172">active | suspended</text>
+              <text x="46" y="188">last_login_at</text>
+            </g>
+
+            <rect class="dgm-node" x="530" y="24" width="220" height="176" rx="10" />
+            <text class="dgm-t" x="546" y="48">leads</text>
+            <text class="dgm-s" x="734" y="48" text-anchor="end">pipeline</text>
+            <line class="dgm-divider" x1="530" y1="58" x2="750" y2="58" />
+            <g class="dgm-mono">
+              <text x="546" y="76">id</text><text x="640" y="76">INTEGER PK</text>
+              <text x="546" y="92">full_name</text><text x="640" y="92">TEXT NOT NULL</text>
+              <text x="546" y="108">email</text><text x="640" y="108">TEXT UNIQUE</text>
+              <text x="546" y="124">phone · company</text><text x="640" y="124">TEXT</text>
+              <text x="546" y="140">source</text><text x="640" y="140">TEXT default</text>
+              <text x="546" y="156">status</text><text x="640" y="156">CHECK 4 values</text>
+              <text x="546" y="172">notes</text><text x="640" y="172">TEXT</text>
+              <text x="546" y="188">created_at · updated_at</text>
+            </g>
+
+            <rect class="dgm-node" x="30" y="248" width="250" height="120" rx="10" />
+            <text class="dgm-t" x="46" y="272">sessions</text>
+            <text class="dgm-s" x="264" y="272" text-anchor="end">server-side</text>
+            <line class="dgm-divider" x1="30" y1="282" x2="280" y2="282" />
+            <g class="dgm-mono">
+              <text x="46" y="300">id</text><text x="150" y="300">TEXT PK (sha256)</text>
+              <text x="46" y="316">user_id</text><text x="150" y="316">FK → users.id</text>
+              <text x="46" y="332">user_agent · ip</text><text x="150" y="332">TEXT</text>
+              <text x="46" y="348">created_at · expires_at</text>
+            </g>
+
+            <rect class="dgm-node" x="340" y="248" width="250" height="120" rx="10" />
+            <text class="dgm-t" x="356" y="272">password_resets</text>
+            <text class="dgm-s" x="574" y="272" text-anchor="end">single use</text>
+            <line class="dgm-divider" x1="340" y1="282" x2="590" y2="282" />
+            <g class="dgm-mono">
+              <text x="356" y="300">id</text><text x="460" y="300">TEXT PK (sha256)</text>
+              <text x="356" y="316">user_id</text><text x="460" y="316">FK → users.id</text>
+              <text x="356" y="332">expires_at</text><text x="460" y="332">1 hour</text>
+              <text x="356" y="348">used_at</text><text x="460" y="348">nullable</text>
+            </g>
+
+            <path class="dgm-edge" d="M155 200 L155 248" />
+            <text class="dgm-s" x="163" y="228">1 : N</text>
+            <text class="dgm-s" x="163" y="240">CASCADE</text>
+
+            <path class="dgm-edge" d="M280 120 H 465 V 248" />
+            <text class="dgm-s" x="330" y="112">1 : N</text>
+
+            <path class="dgm-edge dgm-edge--accent" d="M280 120 H 530" opacity="0" />
+            <text class="dgm-s" x="640" y="226" text-anchor="middle">leads are global to the workspace</text>
+          </svg>
+        </div>
+        <figcaption class="figure__caption">
+          <b>Figure 5.</b> Entity relationships — session and reset rows disappear with their user.
+          <span class="figure__tag">animated</span>
+        </figcaption>
+      </figure>
+
+      <div class="dtable-wrap">
+        <table class="dtable">
+          <thead><tr><th>Index</th><th>Table</th><th>Purpose</th></tr></thead>
+          <tbody>
+            <tr><td class="mono">idx_leads_status</td><td>leads</td><td>Status filter without a scan</td></tr>
+            <tr><td class="mono">idx_leads_created</td><td>leads</td><td>Newest-first listing</td></tr>
+            <tr><td class="mono">idx_sessions_user</td><td>sessions</td><td>Revoke-all-sessions operations</td></tr>
+            <tr><td class="mono">idx_sessions_exp</td><td>sessions</td><td>Expiry purge on boot</td></tr>
+            <tr><td class="mono">idx_resets_user</td><td>password_resets</td><td>Invalidate older tokens</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="callout callout--warn">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg>
+        <div><b>SQLite datetime semantics:</b> timestamps are stored as UTC text. Rows are written by SQLite (<code>datetime('now')</code>) but read into JavaScript with a trailing <code>Z</code> added by the client before parsing, to avoid local-time drift.</div>
+      </div>
+    </section>
+
+    <!-- ─────────────────────────────── 6 ─────────────────────────────── -->
+    <section class="doc-section reveal" id="api">
+      <div class="doc-section__head">
+        <span class="doc-section__num">6</span>
+        <div>
+          <h2>API contract &amp; error handling</h2>
+          <p>Twenty-two endpoints, one error envelope, deterministic status codes.</p>
+        </div>
+      </div>
+
+      <figure class="figure">
+        <div class="figure__canvas">
+          <svg viewBox="0 0 720 236" role="img" aria-labelledby="t6-title">
+            <title id="t6-title">API surface grouped by resource</title>
+            <rect class="dgm-node--dark dgm-node" x="20" y="18" width="180" height="200" rx="10" />
+            <text class="dgm-t dgm-t--inv" x="36" y="42">/api/auth</text>
+            <g class="dgm-s dgm-s--inv">
+              <text x="36" y="66">POST login</text>
+              <text x="36" y="84">POST logout</text>
+              <text x="36" y="102">GET  me</text>
+              <text x="36" y="120">POST change-password</text>
+              <text x="36" y="138">POST forgot-password</text>
+              <text x="36" y="156">POST reset-password</text>
+              <text x="36" y="174">POST validate-reset-token</text>
+              <text x="36" y="192">GET  sessions</text>
+              <text x="36" y="210">DEL  sessions/:id</text>
+            </g>
+
+            <rect class="dgm-node" x="224" y="18" width="150" height="132" rx="10" />
+            <text class="dgm-t" x="240" y="42">/api/leads</text>
+            <g class="dgm-s">
+              <text x="240" y="66">GET  ?search=&amp;status=</text>
+              <text x="240" y="84">GET  :id</text>
+              <text x="240" y="102">POST</text>
+              <text x="240" y="120">PUT  :id</text>
+              <text x="240" y="138">DEL  :id</text>
+            </g>
+
+            <rect class="dgm-node" x="398" y="18" width="150" height="96" rx="10" />
+            <text class="dgm-t" x="414" y="42">/api/users</text>
+            <g class="dgm-s">
+              <text x="414" y="66">GET  list</text>
+              <text x="414" y="84">POST create</text>
+              <text x="414" y="102">PUT  :id</text>
+            </g>
+            <text class="dgm-s" x="414" y="120">admin only</text>
+
+            <rect class="dgm-node--soft dgm-node" x="572" y="18" width="130" height="96" rx="10" />
+            <text class="dgm-t" x="588" y="42">/api</text>
+            <g class="dgm-s">
+              <text x="588" y="66">GET health</text>
+              <text x="588" y="84">GET stats</text>
+              <text x="588" y="102">* → 404 JSON</text>
+            </g>
+
+            <text class="dgm-lane" x="224" y="190">status codes</text>
+            <g>
+              <rect class="dgm-node--green dgm-node" x="224" y="196" width="60" height="24" rx="5" />
+              <text class="dgm-mono" x="254" y="212" text-anchor="middle">200/201</text>
+              <rect class="dgm-node--amber dgm-node" x="290" y="196" width="52" height="24" rx="5" />
+              <text class="dgm-mono" x="316" y="212" text-anchor="middle">400</text>
+              <rect class="dgm-node--soft dgm-node" x="348" y="196" width="52" height="24" rx="5" />
+              <text class="dgm-mono" x="374" y="212" text-anchor="middle">401</text>
+              <rect class="dgm-node--soft dgm-node" x="406" y="196" width="52" height="24" rx="5" />
+              <text class="dgm-mono" x="432" y="212" text-anchor="middle">403</text>
+              <rect class="dgm-node--soft dgm-node" x="464" y="196" width="52" height="24" rx="5" />
+              <text class="dgm-mono" x="490" y="212" text-anchor="middle">404</text>
+              <rect class="dgm-node--violet dgm-node" x="522" y="196" width="52" height="24" rx="5" />
+              <text class="dgm-mono" x="548" y="212" text-anchor="middle">409</text>
+              <rect class="dgm-node--amber dgm-node" x="580" y="196" width="52" height="24" rx="5" />
+              <text class="dgm-mono" x="606" y="212" text-anchor="middle">429</text>
+              <rect class="dgm-node dgm-node--soft" x="638" y="196" width="52" height="24" rx="5" />
+              <text class="dgm-mono" x="664" y="212" text-anchor="middle">500</text>
+            </g>
+          </svg>
+        </div>
+        <figcaption class="figure__caption">
+          <b>Figure 6.</b> API surface — every route lives under <code>/api</code> and returns JSON.
+        </figcaption>
+      </figure>
+
+      <div class="prose">
+        <h3>Error envelope</h3>
+        <p>Every non-2xx response has the same shape, so the client has one rendering path:</p>
+        <ul>
+          <li><code>{ "error": "Human readable message." }</code></li>
+          <li>Validation failures add <code>"details": ["…"]</code> with one entry per broken rule.</li>
+          <li><code>204</code> responses carry no body at all.</li>
+        </ul>
+      </div>
+
+      <div class="dtable-wrap">
+        <table class="dtable">
+          <thead><tr><th>Status</th><th>When</th><th>Client reaction</th></tr></thead>
+          <tbody>
+            <tr><td class="mono">200 / 201 / 204</td><td>Success</td><td>Render, toast, close drawer</td></tr>
+            <tr><td class="mono">400</td><td>Validation, malformed JSON, bad filter</td><td>Inline field errors</td></tr>
+            <tr><td class="mono">401</td><td>Missing, expired or revoked session</td><td>Redirect to sign-in with <code>?next=</code></td></tr>
+            <tr><td class="mono">403</td><td>Agent calling an admin route, suspended account</td><td>Error page or message</td></tr>
+            <tr><td class="mono">404</td><td>Unknown id or route</td><td>Empty state / message</td></tr>
+            <tr><td class="mono">409</td><td>Duplicate email, username or email on a user</td><td>Highlight the conflicting field</td></tr>
+            <tr><td class="mono">429</td><td>Login throttle exceeded</td><td>“Try again in a few minutes.”</td></tr>
+            <tr><td class="mono">500</td><td>Unexpected server fault</td><td>Generic message; details only in server log</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ─────────────────────────────── 7 ─────────────────────────────── -->
+    <section class="doc-section reveal" id="security">
+      <div class="doc-section__head">
+        <span class="doc-section__num">7</span>
+        <div>
+          <h2>Security design</h2>
+          <p>Six layers, no plaintext secret at rest, no token replay.</p>
+        </div>
+      </div>
+
+      <figure class="figure">
+        <div class="figure__canvas">
+          <svg viewBox="0 0 720 268" role="img" aria-labelledby="t7-title">
+            <title id="t7-title">Defence in depth layers</title>
+            <rect class="dgm-node--soft dgm-node" x="20" y="16" width="470" height="34" rx="8" />
+            <text class="dgm-t" x="34" y="38">Transport &amp; cookie</text>
+            <text class="dgm-s" x="476" y="38" text-anchor="end">HttpOnly · SameSite=Lax · Secure in prod</text>
+
+            <rect class="dgm-node--blue dgm-node" x="20" y="58" width="430" height="34" rx="8" />
+            <text class="dgm-t" x="34" y="80">Session</text>
+            <text class="dgm-s" x="436" y="80" text-anchor="end">32-byte token · SHA-256 at rest · expiry</text>
+
+            <rect class="dgm-node--violet dgm-node" x="20" y="100" width="390" height="34" rx="8" />
+            <text class="dgm-t" x="34" y="122">Password</text>
+            <text class="dgm-s" x="396" y="122" text-anchor="end">scrypt N=16384 · 64-byte key · constant-time</text>
+
+            <rect class="dgm-node--amber dgm-node" x="20" y="142" width="350" height="34" rx="8" />
+            <text class="dgm-t" x="34" y="164">Input</text>
+            <text class="dgm-s" x="356" y="164" text-anchor="end">parameterised SQL · LIKE escaping · 32 kb</text>
+
+            <rect class="dgm-node--green dgm-node" x="20" y="184" width="310" height="34" rx="8" />
+            <text class="dgm-t" x="34" y="206">Authorisation</text>
+            <text class="dgm-s" x="316" y="206" text-anchor="end">requireAuth · requireAdmin · invariants</text>
+
+            <rect class="dgm-node--dark dgm-node" x="20" y="226" width="270" height="34" rx="8" />
+            <text class="dgm-t dgm-t--inv" x="34" y="248">Output</text>
+            <text class="dgm-s dgm-s--inv" x="276" y="248" text-anchor="end">hashes never serialised</text>
+
+            <circle class="dgm-pulse" cx="520" cy="33" r="4" fill="#18181b" />
+            <circle class="dgm-pulse" cx="520" cy="116" r="4" fill="#18181b" />
+            <circle class="dgm-pulse" cx="520" cy="199" r="4" fill="#18181b" />
+            <text class="dgm-s" x="540" y="60">each layer fails closed</text>
+            <text class="dgm-s" x="540" y="78">and logs the reason</text>
+          </svg>
+        </div>
+        <figcaption class="figure__caption">
+          <b>Figure 7.</b> Defence in depth — a request must survive every layer to reach a row.
+          <span class="figure__tag">animated</span>
+        </figcaption>
+      </figure>
+
+      <div class="dtable-wrap">
+        <table class="dtable">
+          <thead><tr><th>Threat</th><th>Control</th><th>Residual risk</th></tr></thead>
+          <tbody>
+            <tr><td>Password database leak</td><td>scrypt with per-user salt</td><td>Offline cracking cost grows with parameters</td></tr>
+            <tr><td>Session theft from storage</td><td>Only SHA-256 of the cookie is stored</td><td>Cookie still needs TLS in production</td></tr>
+            <tr><td>Credential stuffing</td><td>10 attempts / 15 min per identifier + IP</td><td>Distributed sources need edge protection</td></tr>
+            <tr><td>Account enumeration</td><td>Generic responses on login and reset</td><td>Timing differences are negligible but present</td></tr>
+            <tr><td>SQL injection</td><td>Prepared statements everywhere, LIKE escaping</td><td>Low</td></tr>
+            <tr><td>Token replay</td><td>Reset tokens single-use, sessions revocable</td><td>Low</td></tr>
+            <tr><td>Privilege escalation</td><td>Server-side role checks on every route</td><td>Low</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="callout callout--ok">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 6 9 17l-5-5"/></svg>
+        <div><b>Verified:</b> the automated suite asserts that no response ever contains <code>scrypt$</code>, that failed logins set no cookie, and that a revoked session is rejected on the very next request.</div>
+      </div>
+    </section>
+
+    <!-- ─────────────────────────────── 8 ─────────────────────────────── -->
+    <section class="doc-section reveal" id="frontend">
+      <div class="doc-section__head">
+        <span class="doc-section__num">8</span>
+        <div>
+          <h2>Frontend architecture</h2>
+          <p>One shared runtime, one controller per screen, no framework and no build step.</p>
+        </div>
+      </div>
+
+      <figure class="figure">
+        <div class="figure__canvas">
+          <svg viewBox="0 0 720 250" role="img" aria-labelledby="t8-title">
+            <title id="t8-title">Frontend module dependency graph</title>
+            <defs>
+              <marker id="t8-arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto">
+                <path d="M0 0 L7 3.5 L0 7 z" class="dgm-head" />
+              </marker>
+            </defs>
+
+            <rect class="dgm-node--dark dgm-node" x="20" y="16" width="190" height="60" rx="10" />
+            <text class="dgm-t dgm-t--inv" x="36" y="40">app.js</text>
+            <text class="dgm-s dgm-s--inv" x="36" y="56">api() · toast() · confirm() · shell</text>
+            <text class="dgm-s dgm-s--inv" x="36" y="70">window.App namespace</text>
+
+            <path class="dgm-edge" marker-end="url(#t8-arrow)" d="M115 76 L115 104" />
+
+            <g>
+              <rect class="dgm-node" x="20" y="108" width="130" height="44" rx="8" />
+              <text class="dgm-t" x="85" y="128" text-anchor="middle">dashboard.js</text>
+              <text class="dgm-s" x="85" y="143" text-anchor="middle">stats · recent</text>
+
+              <rect class="dgm-node" x="164" y="108" width="130" height="44" rx="8" />
+              <text class="dgm-t" x="229" y="128" text-anchor="middle">leads.js</text>
+              <text class="dgm-s" x="229" y="143" text-anchor="middle">CRUD · filters</text>
+
+              <rect class="dgm-node" x="308" y="108" width="130" height="44" rx="8" />
+              <text class="dgm-t" x="373" y="128" text-anchor="middle">users.js</text>
+              <text class="dgm-s" x="373" y="143" text-anchor="middle">admin CRUD</text>
+
+              <rect class="dgm-node" x="452" y="108" width="130" height="44" rx="8" />
+              <text class="dgm-t" x="517" y="128" text-anchor="middle">account.js</text>
+              <text class="dgm-s" x="517" y="143" text-anchor="middle">password · devices</text>
+
+              <rect class="dgm-node" x="596" y="108" width="104" height="44" rx="8" />
+              <text class="dgm-t" x="648" y="128" text-anchor="middle">docs.js</text>
+              <text class="dgm-s" x="648" y="143" text-anchor="middle">reveal · TOC</text>
+            </g>
+
+            <path class="dgm-edge" marker-end="url(#t8-arrow)" d="M85 152 L85 186" />
+            <path class="dgm-edge" marker-end="url(#t8-arrow)" d="M229 152 L229 186" />
+            <path class="dgm-edge" marker-end="url(#t8-arrow)" d="M373 152 L373 186" />
+            <path class="dgm-edge" marker-end="url(#t8-arrow)" d="M517 152 L517 186" />
+
+            <rect class="dgm-node--soft dgm-node" x="20" y="190" width="680" height="40" rx="8" />
+            <text class="dgm-t" x="36" y="215">fetch(API + path, { credentials: 'include' })</text>
+            <text class="dgm-s" x="676" y="215" text-anchor="end">single network boundary</text>
+
+            <text class="dgm-s" x="360" y="246" text-anchor="middle">auth.js (login · forgot · reset) loads only on the unauthenticated pages</text>
+          </svg>
+        </div>
+        <figcaption class="figure__caption">
+          <b>Figure 8.</b> Module graph — page controllers depend on the shared runtime, never on each other.
+          <span class="figure__tag">animated</span>
+        </figcaption>
+      </figure>
+
+      <div class="prose">
+        <h3>Escaping and rendering</h3>
+        <p>
+          Everything user-generated is rendered through <code>escapeHtml()</code> before it
+          reaches <code>innerHTML</code>. Table cells carry <code>data-label</code> attributes so
+          the same markup becomes a stacked card below 768 px without duplicated templates.
+        </p>
+        <h3>Progressive concerns</h3>
+        <ul>
+          <li>Forms are real <code>&lt;form&gt;</code> elements with submit handlers, so Enter works.</li>
+          <li>Every destructive action round-trips through a promise-based confirm dialog.</li>
+          <li>Animations respect <code>prefers-reduced-motion</code> and are skipped entirely when set.</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- ─────────────────────────────── 9 ─────────────────────────────── -->
+    <section class="doc-section reveal" id="ops">
+      <div class="doc-section__head">
+        <span class="doc-section__num">9</span>
+        <div>
+          <h2>Configuration &amp; deployment</h2>
+          <p>Six environment variables, two ports, one writable file.</p>
+        </div>
+      </div>
+
+      <div class="dtable-wrap">
+        <table class="dtable">
+          <thead><tr><th>Variable</th><th>Default</th><th>Used by</th></tr></thead>
+          <tbody>
+            <tr><td class="mono">PORT</td><td><code>3001</code></td><td>API listener</td></tr>
+            <tr><td class="mono">WEB_PORT</td><td><code>3000</code></td><td>Presentation listener</td></tr>
+            <tr><td class="mono">API_BASE</td><td><code>http://localhost:3001</code></td><td>Page guards and client injection</td></tr>
+            <tr><td class="mono">WEB_ORIGIN</td><td><code>http://localhost:3000</code></td><td>CORS allow-list</td></tr>
+            <tr><td class="mono">DB_FILE</td><td><code>api/leads.db</code></td><td>SQLite path (tests use a temp file)</td></tr>
+            <tr><td class="mono">NODE_ENV</td><td><code>development</code></td><td>Production hardening</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <figure class="figure">
+        <div class="figure__canvas">
+          <svg viewBox="0 0 720 250" role="img" aria-labelledby="t9-title">
+            <title id="t9-title">Runtime topology and start sequence</title>
+            <defs>
+              <marker id="t9-arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto">
+                <path d="M0 0 L7 3.5 L0 7 z" class="dgm-head" />
+              </marker>
+            </defs>
+
+            <rect class="dgm-node--soft dgm-node" x="20" y="20" width="150" height="54" rx="9" />
+            <text class="dgm-t" x="36" y="42">start.cmd</text>
+            <text class="dgm-s" x="36" y="58">npm start</text>
+
+            <path class="dgm-edge" marker-end="url(#t9-arrow)" d="M170 47 L214 47" />
+
+            <rect class="dgm-node--dark dgm-node" x="216" y="20" width="170" height="54" rx="9" />
+            <text class="dgm-t dgm-t--inv" x="232" y="42">start-all.mjs</text>
+            <text class="dgm-s dgm-s--inv" x="232" y="58">spawn · prefix logs</text>
+
+            <path class="dgm-edge" marker-end="url(#t9-arrow)" d="M301 74 L301 106" />
+            <path class="dgm-edge" marker-end="url(#t9-arrow)" d="M301 74 C 200 100, 120 100, 105 106" />
+
+            <rect class="dgm-node" x="30" y="108" width="150" height="54" rx="9" />
+            <text class="dgm-t" x="46" y="130">node server.js</text>
+            <text class="dgm-s" x="46" y="146">web · :3000</text>
+
+            <rect class="dgm-node" x="226" y="108" width="150" height="54" rx="9" />
+            <text class="dgm-t" x="242" y="130">node server.js</text>
+            <text class="dgm-s" x="242" y="146">api · :3001</text>
+
+            <path class="dgm-edge" marker-end="url(#t9-arrow)" d="M301 162 L301 192" />
+            <rect class="dgm-node--green dgm-node" x="196" y="194" width="210" height="40" rx="8" />
+            <text class="dgm-s" x="301" y="219" text-anchor="middle">openDatabase() · migrate · purge expired</text>
+
+            <rect class="dgm-node--soft dgm-node" x="452" y="108" width="240" height="126" rx="9" />
+            <text class="dgm-t" x="468" y="132">Files touched at runtime</text>
+            <g class="dgm-mono">
+              <text x="468" y="152">api/leads.db</text>
+              <text x="468" y="168">api/leads.db-wal</text>
+              <text x="468" y="184">api/leads.db-shm</text>
+            </g>
+            <text class="dgm-s" x="468" y="206">read-only elsewhere</text>
+            <text class="dgm-s" x="468" y="222">no external services</text>
+
+            <path class="dgm-edge" d="M376 218 L448 218" />
+          </svg>
+        </div>
+        <figcaption class="figure__caption">
+          <b>Figure 9.</b> Start sequence — one supervisor, two children, one database file.
+          <span class="figure__tag">animated</span>
+        </figcaption>
+      </figure>
+
+      <div class="prose">
+        <h3>Operations</h3>
+        <ul>
+          <li><code>GET /api/health</code> reports tier, driver and server time; the UI health probe uses it.</li>
+          <li>Backup = copy <code>leads.db</code> (plus the WAL) while the API is stopped, or use SQLite’s backup API.</li>
+          <li>Schema changes use forward-only migrations in <code>ensureColumns()</code>; no destructive rewrites.</li>
+          <li>Graceful restart: stop the supervisor, which terminates both children; no request is left half-written because SQLite transactions are atomic.</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- ────────────────────────────── 10 ─────────────────────────────── -->
+    <section class="doc-section reveal" id="testing">
+      <div class="doc-section__head">
+        <span class="doc-section__num">10</span>
+        <div>
+          <h2>Testing &amp; quality</h2>
+          <p>One integration harness against a throwaway database, plus scripted browser runs.</p>
+        </div>
+      </div>
+
+      <figure class="figure">
+        <div class="figure__canvas">
+          <svg viewBox="0 0 720 250" role="img" aria-labelledby="t10-title">
+            <title id="t10-title">Test pyramid</title>
+            <polygon points="360,18 316,74 404,74" fill="#18181b" />
+            <text class="dgm-t dgm-t--inv" x="360" y="58" text-anchor="middle" font-size="10">browser</text>
+
+            <polygon points="316,78 404,78 452,138 268,138" fill="#eff6ff" stroke="#bfdbfe" />
+            <text class="dgm-t" x="360" y="106" text-anchor="middle">integration</text>
+            <text class="dgm-s" x="360" y="122" text-anchor="middle">72 API checks</text>
+
+            <polygon points="268,142 452,142 512,214 208,214" fill="#f4f4f5" stroke="#e4e4e7" />
+            <text class="dgm-t" x="360" y="172" text-anchor="middle">validation units</text>
+            <text class="dgm-s" x="360" y="188" text-anchor="middle">parsers · guards · escape</text>
+
+            <text class="dgm-s" x="560" y="56">12 flows</text>
+            <text class="dgm-s" x="560" y="106">auth · leads · users</text>
+            <text class="dgm-s" x="560" y="122">reset · logout · roles</text>
+            <text class="dgm-s" x="560" y="172">deterministic</text>
+            <text class="dgm-s" x="560" y="188">no fixtures in prod db</text>
+
+            <line class="dgm-divider" x1="530" y1="30" x2="530" y2="214" />
+          </svg>
+        </div>
+        <figcaption class="figure__caption">
+          <b>Figure 10.</b> Test pyramid — API integration carries the weight; the UI is verified by scripted flows.
+          <span class="figure__tag">animated</span>
+        </figcaption>
+      </figure>
+
+      <div class="bars">
+        <div class="bars__row"><span class="bars__label">Auth &amp; sessions</span><span class="bars__track"><span class="bars__fill" data-value="100"></span></span><span class="bars__value">26</span></div>
+        <div class="bars__row"><span class="bars__label">Leads</span><span class="bars__track"><span class="bars__fill bars__fill--green" data-value="96"></span></span><span class="bars__value">25</span></div>
+        <div class="bars__row"><span class="bars__label">Users</span><span class="bars__track"><span class="bars__fill bars__fill--blue" data-value="31"></span></span><span class="bars__value">8</span></div>
+        <div class="bars__row"><span class="bars__label">Pages</span><span class="bars__track"><span class="bars__fill bars__fill--violet" data-value="31"></span></span><span class="bars__value">8</span></div>
+        <div class="bars__row"><span class="bars__label">Platform</span><span class="bars__track"><span class="bars__fill bars__fill--amber" data-value="19"></span></span><span class="bars__value">5</span></div>
+      </div>
+
+      <div class="prose">
+        <h3>How the suite runs</h3>
+        <p>
+          <code>npm test</code> builds a temporary SQLite file in the OS temp directory, seeds a
+          known administrator, boots the API on a spare port, and exercises the contract with a
+          cookie jar. The real <code>leads.db</code> is never opened. Processes are killed and the
+          temp directory removed in a <code>finally</code> block.
+        </p>
+      </div>
+    </section>
+
+    <!-- ────────────────────────────── 11 ─────────────────────────────── -->
+    <section class="doc-section reveal" id="risks">
+      <div class="doc-section__head">
+        <span class="doc-section__num">11</span>
+        <div>
+          <h2>Risks &amp; decisions</h2>
+          <p>What could bite, how likely, and what was deliberately chosen.</p>
+        </div>
+      </div>
+
+      <figure class="figure">
+        <div class="figure__canvas">
+          <svg viewBox="0 0 720 250" role="img" aria-labelledby="t11-title">
+            <title id="t11-title">Risk heat map</title>
+            <g>
+              <rect x="60" y="30" width="60" height="40" fill="#f0fdf4" /><rect x="120" y="30" width="60" height="40" fill="#f0fdf4" /><rect x="180" y="30" width="60" height="40" fill="#fffbeb" /><rect x="240" y="30" width="60" height="40" fill="#fffbeb" /><rect x="300" y="30" width="60" height="40" fill="#fef2f2" />
+              <rect x="60" y="70" width="60" height="40" fill="#f0fdf4" /><rect x="120" y="70" width="60" height="40" fill="#fffbeb" /><rect x="180" y="70" width="60" height="40" fill="#fffbeb" /><rect x="240" y="70" width="60" height="40" fill="#fef2f2" /><rect x="300" y="70" width="60" height="40" fill="#fef2f2" />
+              <rect x="60" y="110" width="60" height="40" fill="#f0fdf4" /><rect x="120" y="110" width="60" height="40" fill="#fffbeb" /><rect x="180" y="110" width="60" height="40" fill="#fffbeb" /><rect x="240" y="110" width="60" height="40" fill="#fffbeb" /><rect x="300" y="110" width="60" height="40" fill="#fef2f2" />
+              <rect x="60" y="150" width="60" height="40" fill="#f0fdf4" /><rect x="120" y="150" width="60" height="40" fill="#f0fdf4" /><rect x="180" y="150" width="60" height="40" fill="#fffbeb" /><rect x="240" y="150" width="60" height="40" fill="#fffbeb" /><rect x="300" y="150" width="60" height="40" fill="#fffbeb" />
+            </g>
+            <g stroke="#fff" stroke-width="1.5" fill="none">
+              <rect x="60" y="30" width="300" height="160" />
+            </g>
+            <text class="dgm-lane" x="60" y="206">low</text>
+            <text class="dgm-lane" x="330" y="206" text-anchor="end">high</text>
+            <text class="dgm-lane" x="44" y="34" text-anchor="end">likely</text>
+            <text class="dgm-lane" x="44" y="186" text-anchor="end">rare</text>
+
+            <circle cx="150" cy="90" r="8" fill="#18181b" /><text x="150" y="93" fill="#fff" font-size="8" text-anchor="middle">1</text>
+            <circle cx="270" cy="50" r="8" fill="#18181b" /><text x="270" y="53" fill="#fff" font-size="8" text-anchor="middle">2</text>
+            <circle cx="210" cy="130" r="8" fill="#18181b" /><text x="210" y="133" fill="#fff" font-size="8" text-anchor="middle">3</text>
+            <circle cx="330" cy="170" r="8" fill="#18181b" /><text x="330" y="173" fill="#fff" font-size="8" text-anchor="middle">4</text>
+            <circle cx="90" cy="170" r="8" fill="#18181b" /><text x="90" y="173" fill="#fff" font-size="8" text-anchor="middle">5</text>
+
+            <g class="dgm-s">
+              <text x="392" y="56">1 · native module rebuild breaks on Node upgrade</text>
+              <text x="392" y="76">2 · local-only app is exposed without TLS</text>
+              <text x="392" y="96">3 · single-process write contention at high load</text>
+              <text x="392" y="116">4 · reset link delivery is manual</text>
+              <text x="392" y="136">5 · SQLite file corruption without backups</text>
+            </g>
+          </svg>
+        </div>
+        <figcaption class="figure__caption">
+          <b>Figure 11.</b> Risk heat map — likelihood × impact, with the five tracked risks.
+        </figcaption>
+      </figure>
+
+      <div class="dtable-wrap">
+        <table class="dtable">
+          <thead><tr><th>Risk</th><th>Mitigation</th><th>Owner</th></tr></thead>
+          <tbody>
+            <tr><td>Native driver unavailable</td><td><code>db.js</code> falls back to <code>node:sqlite</code> automatically</td><td>Platform</td></tr>
+            <tr><td>Unencrypted transport</td><td>Documented HTTPS + <code>Secure</code> cookie requirement</td><td>Ops</td></tr>
+            <tr><td>Write contention</td><td>WAL enables concurrent readers; writes are short and synchronous</td><td>Engineering</td></tr>
+            <tr><td>No email provider</td><td>Reset link surfaced in-app; SMTP hook isolated for replacement</td><td>Product</td></tr>
+            <tr><td>No backups</td><td>Single-file database is trivially copyable; procedure documented</td><td>Ops</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="prose">
+        <h3>Decisions worth recording</h3>
+        <ul>
+          <li><strong>No bundler.</strong> Plain ES modules and separate CSS files keep the deployable artefact readable and the stack small.</li>
+          <li><strong>Session cookies over JWT.</strong> Revocation must be immediate; a server-side session table makes “sign out everywhere” trivial.</li>
+          <li><strong>Two packages.</strong> Enforcing the tier boundary at the dependency level is cheaper than code review vigilance.</li>
+          <li><strong>Documents in-app.</strong> FDD/TDD live behind the same authentication as the product, so they cannot drift out of sync unnoticed.</li>
+        </ul>
+      </div>
+
+      <div class="doc-foot">
+        <span><b>TDD-001</b> · Approved 13 Dec 2026</span>
+        <span>Review with each schema or auth change</span>
+      </div>
+    </section>
+
+  </div>
+</div>
+
+<%- include('partials/shell-bottom', { user, apiBase, pageScript: 'docs.js' }) %>

@@ -1,0 +1,19 @@
+node_modules/
+
+# SQLite database, WAL and shared-memory files (contain live data and hashes)
+*.db
+*.db-shm
+*.db-wal
+
+# Local configuration and secrets
+.env
+.env.local
+
+# Logs
+*.log
+
+# OS / editor noise
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

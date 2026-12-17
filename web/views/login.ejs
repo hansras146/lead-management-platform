@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Sign in · LeadFlow CRM</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23e11d48'/%3E%3Cpath d='M17 7l-7 10h5l-1 8 7-11h-5z' fill='white'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/metronic.css" />
+</head>
+<body>
+<main class="auth">
+  <div class="auth__brand">
+    <span class="brand-mark" aria-hidden="true" style="width:32px;height:32px;border-radius:9px;">
+      <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4 14h6l-1 8 9-12h-6l1-8z" /></svg>
+    </span>
+    <b>LeadFlow CRM</b>
+  </div>
+
+  <section class="auth__card" aria-labelledby="signin-title">
+    <h1 class="auth__title" id="signin-title">Sign in</h1>
+    <p class="auth__sub">Welcome back. Enter your credentials to access the pipeline.</p>
+
+    <div class="auth__alert auth__alert--error" id="login-error" role="alert" hidden></div>
+
+    <form id="login-form" novalidate autocomplete="on">
+      <div class="field">
+        <label class="field__label" for="identifier">Username or email</label>
+        <input class="input" id="identifier" name="identifier" type="text"
+          placeholder="Username or email" autocomplete="username" required />
+      </div>
+
+      <div class="field">
+        <label class="field__label" for="password">Password</label>
+        <div class="input-group">
+          <input class="input" id="password" name="password" type="password"
+            placeholder="Enter your password" autocomplete="current-password" required />
+          <button class="input-group__toggle" type="button" data-toggle-password="password" aria-label="Show password">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="auth__row">
+        <label class="check">
+          <input type="checkbox" id="remember" />
+          Keep me signed in
+        </label>
+        <a class="auth__link" href="/forgot-password">Forgot password?</a>
+      </div>
+
+      <button class="btn btn--primary btn--lg btn--block" type="submit" id="login-submit">Sign in</button>
+    </form>
+
+    <p class="text-sm muted" style="margin:14px 0 0;">
+      Administrator credentials are provided with your deployment — never commit them to source control.
+    </p>
+  </section>
+
+  <p class="auth__footer">
+    Protected by server-side sessions. 3-tier architecture: EJS · Express · SQLite.
+  </p>
+</main>
+
+<div class="toasts" id="toasts" aria-live="polite"></div>
+<script>window.__API_BASE__ = '<%= apiBase %>'; window.__NEXT__ = <%- JSON.stringify(next || '/dashboard') %>;</script>
+<script src="/app.js" defer></script>
+<script src="/auth.js" defer></script>
+</body>
+</html>

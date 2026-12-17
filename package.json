@@ -1,0 +1,13 @@
+{
+  "name": "leadflow-crm",
+  "version": "1.0.0",
+  "private": true,
+  "description": "3-tier Lead Capture CRUD application — Node.js/EJS presentation, Express REST middle tier, SQLite data tier.",
+  "type": "module",
+  "scripts": {
+    "setup": "npm --prefix api install && npm --prefix web install",
+    "seed": "npm --prefix api run seed",
+    "start": "node scripts/start-all.mjs",
+    "test": "node scripts/smoke-test.mjs"
+  }
+}

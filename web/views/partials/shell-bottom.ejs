@@ -1,0 +1,13 @@
+    </div><!-- /content -->
+  </div><!-- /main -->
+</div><!-- /app -->
+
+<div class="toasts" id="toasts" aria-live="polite"></div>
+
+<script>window.__API_BASE__ = '<%= apiBase %>'; window.__USER__ = <%- JSON.stringify(user || null) %>;</script>
+<script src="/app.js" defer></script>
+<% if (typeof pageScript !== 'undefined' && pageScript) { %>
+<script src="/<%= pageScript %>" defer></script>
+<% } %>
+</body>
+</html>
